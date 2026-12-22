@@ -1,7 +1,7 @@
 openai
 anthropic
-google-genai
-mistralai
+# google-genai  # gemini, not used
+# mistralai  # not used
 dashscope
 requests
 python-dotenv

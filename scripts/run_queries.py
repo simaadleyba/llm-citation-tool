@@ -41,8 +41,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 NATIVE_CLIENTS = {
     "openai": "clients.openai_native",
     "anthropic": "clients.anthropic_native",
-    "google": "clients.google_native",
-    "mistral": "clients.mistral_native",
+    # not used, dropped 2026-12-21
+    # "google": "clients.google_native",
+    # "mistral": "clients.mistral_native",
     "deepseek": "clients.deepseek_native",
     "dashscope": "clients.dashscope_native",
 }
@@ -89,7 +90,7 @@ def build_jobs(questions, config, args):
                 continue
             for retriever in ([args.retriever] if args.retriever else run["retrievers"]):
                 for cond in ([args.condition] if args.condition else run["conditions"]):
-                    for rep in range(config["conditions"][cond]["reps"]):
+                    for rep in range(args.reps or config["conditions"][cond]["reps"]):
                         jobs.append({
                             "job_id": job_id(q, model, retriever, cond, rep),
                             "question": q,
@@ -244,6 +245,7 @@ def parse_args():
     p.add_argument("--model", nargs="+", help="model names from config, e.g. claude deepseek")
     p.add_argument("--lang", nargs="+", help="e.g. en zh")
     p.add_argument("--question", nargs="+", help="question_ids")
+    p.add_argument("--reps", type=int, help="calls per cell, overrides config (pilot)")
     p.add_argument("--limit", type=int, help="run at most N jobs (pilot)")
     p.add_argument("--workers", type=int, default=4, help="parallel calls")
     p.add_argument("--dry-run", action="store_true", help="list jobs without calling apis")

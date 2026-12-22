@@ -1,7 +1,7 @@
 """Native retriever for Mistral: Conversations API (beta) + Mistral's web_search tool.
 
 Settings come from config.yaml -> models[name=mistral].native:
-    model  pinned Large 4 id from client.models.list() (not a -latest alias)
+    model  pinned id from client.models.list() (not a -latest alias)
     tool   web_search (not web_search_premium, which adds a curated news feed)
 
 No agent object and no instructions: conversations.start takes model + tools directly,

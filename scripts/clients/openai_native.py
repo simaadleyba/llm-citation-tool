@@ -1,7 +1,7 @@
 """Native retriever for GPT: Responses API + OpenAI's hosted web_search tool.
 
 Settings come from config.yaml -> models[name=gpt].native:
-    model        e.g. gpt-6.1-sol
+    model        e.g. gpt-6.2-sol
     tool         web_search (not web_search_preview)
     tool_choice  auto (default; same as other providers, which can't force search)
     reasoning    optional effort override; omit to use the model default

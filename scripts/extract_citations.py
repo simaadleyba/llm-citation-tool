@@ -99,11 +99,18 @@ def load_raw(raw_dir=RAW_DIR):
     return list(records.values()), n_err, n_bad
 
 
+def resolved_text_urls(rec):
+    """Urls in the answer text, with Gemini redirects swapped for the page resolved at query time."""
+    target = {r["redirect_url"]: r.get("resolved_url")
+              for r in rec.get("references") or [] if r.get("redirect_url")}
+    return list(dict.fromkeys(target.get(u) or u for u in rec.get("text_urls") or []))
+
+
 def explode_record(rec):
     """One row per unique url in the record, flagging retrieved and cited with ranks."""
     retrieved = rec.get("retrieved_urls") or []
     structured = rec.get("cited_urls") or []
-    in_text = rec.get("text_urls") or []
+    in_text = resolved_text_urls(rec)
     cited = list(dict.fromkeys(structured + in_text))
     titles = {r.get("url"): r.get("title") for r in rec.get("references") or [] if r.get("url")}
     r_rank = {u: i + 1 for i, u in enumerate(retrieved)}
@@ -146,7 +153,7 @@ def call_row(rec):
     row["n_retrieved"] = len(rec.get("retrieved_urls") or [])
     row["n_cited_structured"] = len(rec.get("cited_urls") or [])
     row["n_text_urls"] = len(rec.get("text_urls") or [])
-    row["n_cited"] = len(set((rec.get("cited_urls") or []) + (rec.get("text_urls") or [])))
+    row["n_cited"] = len(set((rec.get("cited_urls") or []) + resolved_text_urls(rec)))
     row["citation_status"] = citation_status(rec, row["n_cited"])
     row["search_queries"] = json.dumps(rec.get("search_queries") or [], ensure_ascii=False)
     row["text_len"] = len(rec.get("text") or "")

@@ -1,7 +1,7 @@
 """Native retriever for Gemini: Interactions API + the google_search tool.
 
 Settings come from config.yaml -> models[name=gemini].native:
-    model  gemini-3.8-flash
+    model  e.g. gemini-helium
     tool   google_search
 
 Response steps: thought -> google_search_call (arguments.queries) ->
@@ -19,6 +19,7 @@ Limitations:
 """
 
 import os
+import re
 from urllib.parse import urlparse
 
 import requests
@@ -99,6 +100,7 @@ def parse(resp):
 
 
 REDIRECT_HOST = "vertexaisearch.cloud.google.com"
+REDIRECT_RE = re.compile(r"https://vertexaisearch\.cloud\.google\.com/grounding-api-redirect/[\w\-=]+")
 
 
 def resolve_redirect(url, timeout=10):
@@ -116,8 +118,13 @@ def resolve_redirect(url, timeout=10):
 
 
 def resolve_record(rec):
-    """Replace redirect links in cited_urls with their targets; keep originals in references."""
+    """Replace redirect links in cited_urls with their targets; keep originals in references.
+    Redirect links that appear only in the answer text are added to references too."""
     resolved = {}
+    known = {ref.get("url") for ref in rec.get("references", [])}
+    for url in _dedupe(REDIRECT_RE.findall(rec.get("text") or "")):
+        if url not in known:
+            rec.setdefault("references", []).append({"url": url, "title": None, "text_only": True})
     for ref in rec.get("references", []):
         url = ref.get("url") or ""
         if urlparse(url).hostname == REDIRECT_HOST:

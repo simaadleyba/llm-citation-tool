@@ -4,7 +4,7 @@ The Chat Completions endpoint doesn't return search sources, so this uses Respon
 Request and response follow OpenAI's Responses format, so this reuses openai_native's parser.
 
 Settings come from config.yaml -> models[name=qwen].native:
-    model     pinned qwen3.8-max snapshot (0902), not the moving alias
+    model     qwen4-max (no dated snapshot listed when chosen, 2026-12-21)
     tool      web_search only (no web_extractor / code_interpreter: other providers get search only)
     thinking  optional bool; omit to keep the model default
     base_url  international (Singapore) endpoint. The mainland endpoint may use a

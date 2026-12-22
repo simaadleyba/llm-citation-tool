@@ -12,7 +12,7 @@ The request and response follow the Anthropic Messages format, so this reuses
 anthropic_native's request builder, pause_turn loop and parser.
 
 Settings come from config.yaml -> models[name=deepseek].native:
-    model     deepseek-v4-pro  (= DeepSeek-V4-Pro-0813, same model as the OpenRouter slug)
+    model     deepseek-flash  (= DeepSeek-V4.1-Flash-1214 on 2026-12-21, a moving alias)
     tool      web_search_20250305 to match Claude; if DeepSeek rejects it, try
               web_search_20260209 and record which one ran
     max_uses  searches allowed per turn

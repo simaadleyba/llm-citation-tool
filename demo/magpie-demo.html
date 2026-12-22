@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magpie chat demo</title>
+<meta name="claude:search" content="Clickable demo of an AI chat for political and medical questions. Political answers show where the sources lean; medical answers show which sources support the claim, with quotes, Turkish and English comparison and doctor-style rewriting. Exclude or prefer sources, repeat and compare, and open kitchen mode to see every step. Pixel art, light and dark. All answers and outlets are sample data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--L:#4a86ff;--C:#ffb300;--R:#ee2b2b;--on:#101013;
+--f:'Host Grotesk','Helvetica Neue',Arial,sans-serif;--m:'JetBrains Mono',ui-monospace,Menlo,monospace}
+/* light and dark live on body, so the page that embeds this one can't override the switch */
+body,body.light{color-scheme:light;--bg:#fbfbf8;--side:#f2f2ec;--up:#ecece5;--hov:#e2e2da;--ink:#121214;--mute:#5f5f63;--line:#d9d9d1;--U:#bdbdb6;--bk:#17171c;--bw:#d8d8d2;--S:#2fbd70;--P:#b9dd3f;--N:#ff74b1;--Q:#bdbdb6;--hr:#ffd9dc;--hg:#d2f3d8;--hy:#ffefb0;--hb:#d9e6ff;--hat:#fff;--hato:#17171c}
+body.dark{color-scheme:dark;--bg:#101013;--side:#0b0b0d;--up:#1c1c21;--hov:#27272d;--ink:#f6f5ef;--mute:#a2a2a8;--line:#2a2a30;--U:#8b8b95;--bk:#3d4691;--bw:#f6f5ef;--S:#35c978;--P:#c5e84c;--N:#ff7fb8;--Q:#8b8b95;--hr:#6b2b35;--hg:#1f5233;--hy:#5c4a10;--hb:#26407a;--hat:#fff;--hato:#b9b9c2}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f);overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--L);outline-offset:-2px}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+svg.px{display:block;shape-rendering:crispEdges;flex:none}
+.sq{width:12px;height:12px;flex:none;display:inline-block}
+.L{background:var(--L)}.C{background:var(--C)}.R{background:var(--R)}.U{background:var(--U)}
+.mono{font-family:var(--m);font-size:13px}
+.mute{color:var(--mute)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:40px;padding:0 15px;background:var(--up);font-weight:500;font-size:15px;border-radius:7px;overflow:hidden;white-space:nowrap}
+.btn:hover{background:var(--hov)}
+.btn.pri{background:var(--ink);color:var(--bg)}.btn.pri:hover{opacity:.88}
+.ic{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.ic:hover{background:var(--up)}
+
+.app{display:grid;grid-template-columns:252px minmax(0,1fr) auto;height:100%}
+/* sidebar */
+#side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.brand{height:60px;display:flex;align-items:center;gap:11px;padding:0 18px;font-size:21px;font-weight:600;letter-spacing:-.02em;border-bottom:1px solid var(--line);flex:none}
+#side .row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 18px;border-bottom:1px solid var(--line);font-weight:500}
+#side .row:hover,#chats button:hover{background:var(--up)}
+#side .row b{margin-left:auto;font:500 13px var(--m);color:var(--mute)}
+.zone{padding:14px;border-bottom:1px solid var(--line)}.zone .btn{width:100%}
+#side h2{font-size:15px;font-weight:600;padding:20px 18px 9px}
+#chats{flex:1;overflow-y:auto;padding:0 8px 12px}
+#chats button{display:flex;gap:11px;align-items:center;width:100%;min-height:42px;padding:6px 10px;font-size:15px;line-height:1.3;border-radius:7px}
+#chats span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chats button[aria-current=true]{background:var(--up)}
+#chats .sq{width:9px;height:9px}
+.foot .seg{margin:0;width:100%}.foot .seg button{flex:1;text-align:center}
+.foot{padding:14px;border-top:1px solid var(--line);font-size:13px;line-height:1.45;color:var(--mute)}
+#side .row.on{background:var(--up)}
+
+/* main */
+main{position:relative;display:flex;flex-direction:column;overflow:hidden;container-type:inline-size}
+.top{height:60px;flex:none;display:flex;align-items:center;border-bottom:1px solid var(--line);position:relative;z-index:2;background:var(--bg)}
+.top h1{flex:1;font-size:16px;font-weight:500;padding:0 22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .cell{height:100%;padding:0 20px;border-left:1px solid var(--line);display:flex;align-items:center;gap:10px;font-weight:500;font-size:15px}
+.top .cell:hover{background:var(--up)}
+#menu{display:none;border-right:1px solid var(--line);height:100%;width:56px}
+#view{flex:1;overflow-y:auto;position:relative;z-index:1}
+.wrap{max-width:748px;margin:0 auto;padding:34px 24px 26px}
+#dock{flex:none;position:relative;z-index:2;width:100%;max-width:748px;margin:0 auto;padding:0 24px 18px}
+.box{background:var(--up);border-radius:10px;overflow:hidden}
+#tray{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:9px 10px 9px 16px;background:var(--hov);font-size:15px}
+#tray:empty{display:none}
+#tray .sp{flex:1}
+#tray .lk{text-decoration:underline;text-underline-offset:3px;min-height:36px}
+#tray .btn{min-height:36px}#tray .btn:not(.pri){background:var(--bg)}
+textarea{display:block;width:100%;resize:none;border:0;background:none;padding:16px 16px 6px;outline:0;max-height:180px;min-height:52px}
+textarea:focus-visible{outline:0}.box:focus-within{box-shadow:inset 0 0 0 1px var(--mute)}
+textarea::placeholder,input::placeholder{color:var(--mute);opacity:1}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:4px 8px 8px}
+#pick{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;font-size:15px;font-weight:500}
+#pick:hover{background:var(--hov)}#pick .mute{font-weight:400}
+#send{width:44px;height:44px;display:grid;place-items:center;background:var(--ink);color:var(--bg);border-radius:7px;overflow:hidden}
+#models{position:absolute;left:32px;bottom:76px;width:316px;max-width:calc(100% - 48px);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 10px 30px rgb(0 0 0/.22);z-index:9}
+#models button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 11px;border-radius:6px}
+#models button:hover,#models button[aria-checked=true]{background:var(--up)}
+#models .mute{margin-left:auto;font-size:14px}
+#models i{width:14px;flex:none}
+
+/* start screen */
+.hero{justify-content:center}
+.hero .top{position:absolute;inset:0 0 auto;border:0;background:none}
+.hero #view{flex:0 0 auto;overflow:visible}
+.hero #dock{padding-bottom:0}
+.big{font-size:clamp(32px,6.2cqw,56px);line-height:1.08;letter-spacing:-.035em;font-weight:500;text-align:center;max-width:12.5em;margin:0 auto;padding:0 20px 34px;text-wrap:balance}
+.big svg{display:inline-block;height:.86em;width:auto;vertical-align:-.1em;margin:0 .04em}
+#sugg{position:relative;z-index:2;width:100%;max-width:748px;margin:12px auto 0;padding:0 24px}
+#sugg button{display:block;width:100%;padding:11px 16px;min-height:44px;color:var(--mute);border-bottom:1px solid var(--line);background:var(--bg)}
+#sugg button:hover{color:var(--ink);background:var(--up)}
+.deco{--u:clamp(54px,8cqw,96px);position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.deco i{position:absolute;width:var(--u);height:var(--u);bottom:calc(var(--y)*var(--u))}
+.deco .l{left:calc(var(--x)*var(--u))}.deco .r{right:calc(var(--x)*var(--u))}
+.deco #dbird{position:static}.deco svg{position:absolute;width:calc(var(--u)*.82);height:auto;left:calc(var(--u)*.1);bottom:calc(var(--u)*2)}
+@container (max-width:760px){.deco{--u:52px}.deco .t{display:none}.deco svg{bottom:var(--u)}.big{padding-bottom:26px}#sugg button:nth-child(n+4){display:none}}
+
+/* thread */
+.turn{padding-bottom:40px}
+.q{margin-left:auto;width:fit-content;max-width:86%;background:var(--up);padding:12px 17px;border-radius:7px;overflow:hidden;font-size:17px;overflow-wrap:anywhere}
+.qmeta{display:flex;justify-content:flex-end;padding-top:6px}
+.qmeta button{font-size:14px;color:var(--mute);text-decoration:underline;text-underline-offset:3px;min-height:32px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;padding:14px 16px;background:var(--side);border-left:0;font:13px/1.6 var(--m)}
+.who{display:flex;align-items:center;gap:10px;margin:26px 0 12px;font-weight:600;font-size:15px}
+.who .mute{font-weight:400}
+.a p{margin-bottom:14px;font-size:17px;line-height:1.62}
+.cite{display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 4px;margin:0 2px;font:500 13px/1 var(--m);color:var(--on);vertical-align:2px}
+.cite:hover{outline:2px solid var(--ink)}
+.lean{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;width:100%;margin-top:20px;padding:13px 2px;border-block:1px solid var(--line)}
+.lean:hover{background:var(--up)}
+.lean .bl{display:flex;gap:2px}.lean .bl .sq{width:14px;height:14px}
+.lean b{font-weight:600}.lean .go{margin-left:auto;text-decoration:underline;text-underline-offset:3px;font-weight:500;font-size:15px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.think{display:flex;align-items:flex-end;gap:18px;min-height:92px;margin-top:26px}
+.think .st{font-weight:500}.think .bl{display:flex;gap:3px;height:22px;margin-top:9px}.think .sq{width:20px;height:20px;animation:drop .28s steps(4) both}
+.think svg{animation:hop .5s steps(2) infinite}
+@keyframes drop{from{transform:translateY(-44px);opacity:0}}
+@keyframes hop{50%{transform:translateY(-8px)}}
+
+/* panel */
+#panel{width:396px;border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+#panel[hidden]{display:none}
+#panel .top{padding-left:20px}#panel .top h2{flex:1;font-size:18px;font-weight:600;letter-spacing:-.01em}
+#pscroll{flex:1;overflow-y:auto}
+.verdict{padding:20px 20px 0;font-size:30px;line-height:1.1;letter-spacing:-.03em;font-weight:500}
+.tower{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:18px 20px 0;align-items:end;min-height:150px}
+.col{display:flex;flex-direction:column-reverse;gap:3px}
+.col button{height:27px;width:100%;animation:drop .3s steps(5) both;animation-delay:calc(var(--i)*45ms)}
+.col button:hover,.col button.hot{outline:2px solid var(--ink);outline-offset:-2px}
+.col button.x{background:repeating-linear-gradient(135deg,var(--line) 0 4px,transparent 4px 8px)}
+.legend{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:9px 20px 18px;border-bottom:1px solid var(--line)}
+.legend b{display:block;font-size:21px;font-weight:500;letter-spacing:-.02em;line-height:1.2}.legend span{font-size:14px;color:var(--mute)}
+.scale{padding:15px 20px 17px;border-bottom:1px solid var(--line);font-size:14px}
+.track{position:relative;height:14px;margin:5px 0 7px;background:linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat}
+.track i{position:absolute;top:0;width:14px;height:14px;margin-left:-7px;background:var(--ink)}
+.track::after{content:"";position:absolute;left:50%;top:2px;width:2px;height:10px;margin-left:-1px;background:var(--line)}
+.ends{display:flex;justify-content:space-between;color:var(--mute)}
+.grp{display:flex;align-items:center;gap:11px;min-height:46px;padding:0 20px;font-weight:600;font-size:17px;background:var(--up);position:sticky;top:0;z-index:1;margin-top:18px}
+.scale+.grp{margin-top:0}.grp .sq{width:16px;height:16px}.grp span{font-weight:400;color:var(--mute)}
+.src:has(+.grp),.src:last-child{border-bottom:0}
+.grp button{margin-left:auto;font-weight:400;font-size:14px;color:var(--mute);text-decoration:underline;text-underline-offset:3px;min-height:32px}
+.src{padding:12px 20px 13px;border-bottom:1px solid var(--line);scroll-margin:64px 0 20px}
+.src.hot{animation:flash 3s ease-out both}
+
+@keyframes flash{0%,55%{background:color-mix(in srgb,var(--k) 24%,transparent);box-shadow:inset 0 0 0 2px var(--k)}100%{background:transparent;box-shadow:inset 0 0 0 2px transparent}}
+.src h3 .x{margin-left:auto;font:500 14px var(--m);color:var(--ink)}
+.art{display:block;width:fit-content;color:inherit;font-size:15px;line-height:1.4;text-underline-offset:3px;text-decoration-color:var(--mute);padding:3px 0}.src.hot .art.now{font-weight:600;text-decoration-color:currentColor;text-decoration-thickness:2px}.art:hover{text-decoration-thickness:2px}
+#pop{position:fixed;z-index:30;width:290px;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 34px rgb(0 0 0/.28);overflow:hidden}
+#pop div{padding:13px 15px 12px;line-height:1.35;font-size:15px}#pop b{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:4px}#pop b span{margin-left:auto;font-weight:400;font-size:14px;color:var(--mute)}
+#pop button{display:block;width:100%;min-height:44px;padding:0 15px;border-top:1px solid var(--line);font-weight:500;font-size:15px}#pop button:hover{background:var(--up)}
+.tog{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 10px;font-size:15px;margin-right:auto}
+.tog::before{content:"";width:34px;height:20px;border-radius:10px;flex:none;background:radial-gradient(circle at 10px 10px,var(--bg) 6px,transparent 6.5px),var(--mute)}
+.tog[aria-checked=true]::before{background:radial-gradient(circle at 24px 10px,var(--bg) 6px,transparent 6.5px),var(--ink)}
+.box.nudge{animation:nudge 1.1s ease-out}@keyframes nudge{0%,50%{box-shadow:inset 0 0 0 2px var(--ink)}100%{box-shadow:inset 0 0 0 2px transparent}}
+#art{width:min(620px,calc(100vw - 32px))}#art article{padding:26px 28px 30px}#art h3{font-size:28px;line-height:1.12;letter-spacing:-.03em;font-weight:500;margin-bottom:20px}#art i{display:block;height:11px;border-radius:3px;background:var(--up);margin-bottom:11px}#art p{font-size:14px;color:var(--mute);margin-top:22px}
+.src h3{font-size:16px;font-weight:500;line-height:1.3;display:flex;gap:9px;align-items:baseline}
+.src h3 span{font:500 13px var(--m);color:var(--mute)}
+.src.ex h3 em{text-decoration:line-through;color:var(--mute)}em{font-style:normal}
+.src p{font-size:14px;line-height:1.45;color:var(--mute)}
+.seg{display:flex;margin-top:9px;background:var(--up);width:fit-content;border-radius:7px;overflow:hidden}
+.seg button{min-height:36px;padding:0 13px;font-size:14px;font-weight:500;border-left:1px solid var(--bg)}
+.seg button:first-child{border:0}.seg button:hover{background:var(--hov)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sub{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;margin-top:8px;font-size:14px}
+.sub .seg{margin-top:0}
+.add{padding:18px 20px 22px;margin-top:18px;border-top:1px solid var(--ink)}
+.add label{display:block;font-weight:600;margin-bottom:8px}
+.fld{width:100%;height:44px;border:0;background:var(--up);padding:0 14px;outline-offset:-2px}
+.add .acts{margin-top:8px}.add .btn{flex:1}
+#pfoot{border-top:1px solid var(--ink);padding:13px 20px 16px}
+#pfoot:empty{display:none}
+#pfoot .two{display:flex;gap:8px;margin-top:10px}#pfoot .btn{flex:1;padding:0 8px}
+.chk{display:flex;gap:10px;align-items:center;min-height:36px;font-size:15px;cursor:pointer}
+.chk input{appearance:none;width:18px;height:18px;margin:0;border:2px solid var(--ink);flex:none;cursor:pointer}.chk input:checked{background:var(--ink);box-shadow:inset 0 0 0 3px var(--bg)}
+
+/* rules page */
+.rules{max-width:900px;margin:0 auto;padding:44px 28px 60px}
+.rules h2{font-size:clamp(30px,5cqw,44px);letter-spacing:-.04em;font-weight:500;line-height:1.05}
+.rules>p{max-width:60ch;margin:12px 0 28px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--ink)}
+.cols>div{padding:18px 22px 24px 0}.cols>div+div{border-left:1px solid var(--line);padding:18px 0 24px 22px}
+.rules h3{font-size:19px;font-weight:600;letter-spacing:-.01em}
+.rules .hint{font-size:14px;color:var(--mute);margin-bottom:12px}
+.rules form{display:flex;gap:4px;margin-bottom:8px}.rules form .btn{min-height:44px}
+.rules li{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--line)}
+.rules li div{flex:1;line-height:1.3;overflow-wrap:anywhere}.rules li small{display:block;font-size:13px;color:var(--mute)}
+.rules li button{font-size:14px;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 4px;white-space:nowrap}
+.here{margin-top:36px}
+@container (max-width:640px){.cols{grid-template-columns:1fr}.cols>div,.cols>div+div{padding:18px 0;border-left:0}.cols>div+div{border-top:1px solid var(--line)}}
+
+dialog{width:min(1040px,calc(100vw - 32px));max-height:calc(100% - 32px);padding:0;border:1px solid var(--ink);background:var(--bg);color:var(--ink);overflow:auto}
+dialog::backdrop{background:rgb(0 0 0/.55)}
+dialog .top{position:sticky;top:0;padding-left:24px}dialog .top h2{flex:1;font-size:18px;font-weight:600}
+.diff{padding:18px 24px;border-bottom:1px solid var(--line);display:grid;gap:5px}
+.vs{display:grid;grid-template-columns:1fr 1fr}.vs>div{padding:20px 24px 26px}.vs>div+div{border-left:1px solid var(--line)}
+.vs h3{font-size:15px;font-weight:500;color:var(--mute)}.vs .verdict{padding:4px 0 0;font-size:26px}
+.vs .tower{padding:12px 0 0;min-height:120px}.vs .col i{height:18px;display:block}.vs .legend{padding:8px 0 14px;margin-bottom:16px}.vs .legend b{font-size:18px}
+.vs p{font-size:15px;margin-bottom:11px}
+
+#shade{display:none}
+@media(max-width:1140px){#panel{position:fixed;inset:0 0 0 auto;width:min(410px,100vw);z-index:20;border-color:var(--ink)}
+ .pon #shade{display:block;position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:15}}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}#menu{display:grid}
+ #side{position:fixed;inset:0 auto 0 0;width:276px;z-index:20;transform:translateX(-101%);visibility:hidden}
+ .son #side{transform:none;visibility:visible}.son #shade{display:block;position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:15}}
+@media(max-width:600px){.wrap{padding:24px 16px}#dock,#sugg{padding-inline:16px}.top h1{padding:0 14px}.top .cell{padding:0 14px}#pick .mute{display:none}#pick,.tog{padding:0 6px;font-size:14px;white-space:nowrap}
+ .lean .go{margin-left:0}.vs{grid-template-columns:1fr}.vs>div+div{border-left:0;border-top:1px solid var(--line)}}
+@media(max-height:760px){.hero{padding-bottom:70px}}
+/* medical: does the source support the claim? */
+.S{background:var(--S)}.P{background:var(--P)}.N{background:var(--N)}.Q{background:var(--Q)}
+.plus{clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%)}
+#chats .sq.plus{width:12px;height:12px;margin:0 -1.5px}
+mark{color:inherit;padding:1px 3px;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.hr{background:var(--hr)}.hg{background:var(--hg)}.hy{background:var(--hy)}.hb{background:var(--hb)}
+.tag{margin-left:auto;font-size:14px;font-weight:500;min-height:30px;padding:0 10px;background:var(--up);border-radius:6px}.tag:hover{background:var(--hov)}
+.a .care,.turn .care{font-size:14px;color:var(--mute)}
+blockquote{margin:7px 0 6px;font-size:15px;line-height:1.55}
+.src .flag{color:var(--ink);font-weight:500;margin:5px 0 3px}
+.dims{padding:16px 20px 18px;border-bottom:1px solid var(--line);display:grid;gap:12px}.dims div{display:grid;grid-template-columns:1fr auto;font-size:15px;gap:4px}.dims b{font-weight:500}.dims i{grid-column:1/-1;height:8px;background:var(--up)}.dims u{display:block;height:100%;background:var(--ink)}
+.vs .dims{padding:0 0 16px;border:0}.vs .asked{color:var(--mute);margin:4px 0 14px;min-height:3em}
+#pop mark{font-size:15px;line-height:1.5}
+/* settings */
+.tabs{display:flex;border-bottom:1px solid var(--line);margin:22px 0 4px}.tabs button{min-height:46px;padding:0 18px;font-weight:500;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px}.tabs button:hover{color:var(--ink)}.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+.rules .ld{color:var(--mute);margin:18px 0 8px;max-width:60ch}
+.sw{display:flex;gap:16px;align-items:flex-start;width:100%;padding:15px 0;border-bottom:1px solid var(--line);color:var(--mute);line-height:1.4;font-size:15px}.sw b{display:block;color:var(--ink);font-weight:600;font-size:17px;margin-bottom:2px}
+.kn{width:42px;height:24px;border-radius:12px;flex:none;margin-top:2px;background:radial-gradient(circle at 12px 12px,var(--bg) 8px,transparent 8.5px),var(--mute)}.sw[aria-checked=true] .kn{background:radial-gradient(circle at 30px 12px,var(--bg) 8px,transparent 8.5px),var(--ink)}
+.rules .cols{margin-top:28px}
+.tog .sm{display:none}
+/* kitchen */
+#kbadge{background:var(--C);color:var(--on)}#kbadge:hover{background:var(--C);opacity:.9}
+.steps{list-style:none;margin:0 0 18px;padding:0}
+.steps button,.steps .now{display:flex;align-items:center;gap:11px;min-height:34px;padding:0 9px 0 5px;font-size:15px;border-radius:6px;max-width:100%}
+.steps button:hover{background:var(--up)}.steps i{width:9px;height:9px;background:var(--C);flex:none}.steps span{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.steps .now{color:var(--mute)}.steps .now i{animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:.15}}
+.steps.run li:last-child{animation:rise .25s ease-out both}@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+#kit{width:min(820px,calc(100vw - 32px));height:min(780px,calc(100% - 32px));overflow:hidden}#kit[open]{display:flex;flex-direction:column}#kit .top{border-bottom:1px solid var(--line)}#kit .top h2{flex:0 0 auto;margin-right:14px}#kpos{flex:1;font-size:15px}
+#kbody{flex:1;overflow-y:auto;position:relative;padding:18px 24px 32vh;overscroll-behavior:contain}
+.card{padding:18px 22px 20px;margin-bottom:14px;border-radius:10px;background:var(--side);opacity:.42;transition:opacity .2s;cursor:pointer}.card.on{opacity:1;cursor:auto;box-shadow:inset 0 0 0 2px var(--C)}
+.card header{display:flex;align-items:center;gap:12px;margin-bottom:14px}.card header b{display:grid;place-items:center;width:27px;height:27px;background:var(--C);color:var(--on);font:500 14px var(--m);flex:none}.card h3{font-size:19px;font-weight:600;letter-spacing:-.01em}.card header span{margin-left:auto;font-size:14px;color:var(--mute);text-align:right}
+.card h4{margin:16px 0 8px;font-size:15px;font-weight:600}.card p{font-size:15px;line-height:1.5;margin-top:10px}.card>p{color:var(--mute)}.card>p b{color:var(--ink)}
+.pr{background:var(--bg);border-radius:7px;padding:6px 16px;margin-top:6px}.pr div{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:18px;padding:10px 0;font:14px/1.7 var(--m);overflow-wrap:anywhere}.pr div+div{border-top:1px solid var(--line)}.pr small{font:14px/1.4 var(--f);color:var(--mute);padding-top:2px}
+.turn .pr{background:var(--side);margin-top:8px}
+.io{display:grid;grid-template-columns:1fr 1fr;gap:12px}.io>div{background:var(--bg);border-radius:7px;padding:13px 16px 15px}.io small{font-size:14px;color:var(--mute)}.io p{margin-top:5px;font-size:16px;line-height:1.6}
+.scroll{overflow-x:auto}.card table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.4}.card th{text-align:left;font-weight:500;color:var(--mute);font-size:14px;padding:0 14px 7px 0;white-space:nowrap}.card td{padding:9px 14px 9px 0;border-top:1px solid var(--line);vertical-align:top}.card td .sq{margin-right:8px}
+.url{font:13px/1.5 var(--m);overflow-wrap:anywhere;color:var(--mute)}
+.qs{padding-left:18px;list-style:square;margin-top:8px}.qs li{font:14px/1.8 var(--m)}
+.calc{font:500 18px/1.6 var(--m);background:var(--bg);border-radius:7px;padding:13px 16px}.calc b{background:var(--hy);padding:2px 6px}
+#deco #dbird svg{display:block}
+@media(max-width:600px){.tog .lg{display:none}.tog .sm{display:inline}.io{grid-template-columns:1fr}.pr div{grid-template-columns:1fr;gap:2px}.vs .asked{min-height:0}#kbody{padding-inline:14px}.card{padding:16px 15px}#kbadge{padding:0 11px}.top .cell svg+span{display:none}}
+@media(max-height:760px){#sugg button:nth-child(4){display:none}}
+.card td:last-child{white-space:nowrap;padding-right:0}#kbody:focus-visible{outline:0}@media(max-width:600px){.card table{min-width:460px}}
+/* source dropdown */
+.cb{position:relative;display:block;flex:1}.cb .fld{padding-right:42px;border-radius:7px;text-overflow:ellipsis}.cb>i{position:absolute;right:0;top:0;width:42px;height:44px;display:grid;place-items:center;cursor:pointer}
+#combo{position:fixed;z-index:40;overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 34px rgb(0 0 0/.28);padding:0 6px 6px}
+#combo .gh{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:8px;padding:11px 10px 6px;font-size:14px;color:var(--mute)}#combo .gh .sq{width:10px;height:10px}
+#combo [role=option]{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:15px;line-height:1.3}#combo [role=option]:hover,#combo .at{background:var(--up)}
+#combo span{flex:1}#combo small{display:block;font-size:13px;color:var(--mute);overflow-wrap:anywhere}#combo em{font-size:14px;font-weight:500}
+@media(prefers-reduced-motion:reduce){.src.hot{box-shadow:inset 0 0 0 2px var(--k)}*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside id="side" aria-label="Chats">
+    <div class="brand"><span id="logo"></span>Magpie</div>
+    <div class="zone"><button class="btn pri" id="new"><span data-i="plus"></span>New chat</button></div>
+    <button class="row" id="setBtn"><span data-i="list"></span>Settings</button>
+    <h2>Chats</h2>
+    <nav id="chats"></nav>
+    <div class="foot"><div class="seg" id="mode" role="group" aria-label="Appearance"><button data-mode="light">Light</button><button data-mode="dark">Dark</button></div></div>
+  </aside>
+  <main id="main">
+    <header class="top">
+      <button id="menu" class="ic" aria-label="Open chats"><span data-i="menu"></span></button>
+      <h1 id="title"></h1>
+      <button class="cell" id="kbadge" title="Kitchen is open. Click to change." hidden><span data-i="pot"></span><span>Kitchen</span></button>
+      <button class="cell" id="ptog"><span data-i="bars"></span>Sources</button>
+    </header>
+    <div class="deco" id="deco" aria-hidden="true"></div>
+    <div id="view"></div>
+    <div id="dock">
+      <div id="models" role="menu" hidden></div>
+      <div class="box">
+        <div id="tray"></div>
+        <textarea id="ask" rows="1" aria-label="Your question"></textarea>
+        <div class="bar">
+          <button id="pick" aria-haspopup="menu"></button>
+          <button id="tog" class="tog" role="switch" hidden></button>
+          <button id="send" aria-label="Send"><span data-i="up"></span></button>
+        </div>
+      </div>
+    </div>
+    <div id="sugg"></div>
+  </main>
+  <section id="panel" aria-label="Sources" hidden>
+    <div class="top"><h2>Sources</h2><button class="ic" id="pclose" aria-label="Close sources"><span data-i="x"></span></button></div>
+    <div id="pscroll">
+      <div id="pbody"></div>
+      <div class="add" id="padd">
+        <label for="own">Add another source</label>
+        <span id="ownbox"></span>
+        <div class="acts"><button class="btn" data-own="ex">Exclude it</button><button class="btn" data-own="pref">Prefer it</button></div>
+      </div>
+    </div>
+    <div id="pfoot"></div>
+  </section>
+  <div id="shade"></div>
+</div>
+<div id="pop" hidden></div>
+<ul id="combo" role="listbox" aria-label="Sources" hidden></ul>
+<dialog id="cmp" aria-label="Compare answers"></dialog>
+<dialog id="art" aria-label="Article"></dialog>
+<dialog id="kit" aria-label="Kitchen: how this answer was made"></dialog>
+
+<script>
+{
+/* ---------- pixel art ---------- */
+const px=(rows,col,s=2,cls='')=>{const w=Math.max(...rows.map(r=>r.length));let h='';
+  rows.forEach((r,y)=>[...r].forEach((c,x)=>{if(c!=='.')h+=`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${col[c]||'currentColor'}"/>`}));
+  return `<svg class="px ${cls}" viewBox="0 0 ${w} ${rows.length}" width="${w*s}" height="${rows.length*s}" aria-hidden="true">${h}</svg>`};
+const ICON={upc:['...#...','..#.#..','.#...#.','#.....#'],pot:['..#.#..','...#.#.','.......','#######','.#####.','.#####.','.#####.'],check:['......#','.....##','#...##.','##.##..','.###...','..#....'],plus:['...#...','...#...','...#...','#######','...#...','...#...','...#...'],x:['#.....#','.#...#.','..#.#..','...#...','..#.#..','.#...#.','#.....#'],
+ up:['...#...','..###..','.#.#.#.','#..#..#','...#...','...#...','...#...'],menu:['#######','.......','.......','#######','.......','.......','#######'],
+ list:['#.#####','.......','.......','#.#####','.......','.......','#.#####'],down:['#.....#','.#...#.','..#.#..','...#...'],bars:['#......','#......','#.....#','#..#..#','#..#..#','#..#..#','#..#..#']};
+const ic=(n,s=2)=>px(ICON[n],{},s);
+const BIRD=['.........kkkk...','........kkkkkk..','........kkekkkyy','........kkkkkky.','.......kkkkkkk..','.....kkwwkkkk...','....kbbbwwwww...','...kbbbbbwwww...','..kkbbbbbwwww...','.kkkkbbbwwww....','kkk..kkwwww.....','kk.....y.y......','......yy.yy.....'];
+const HAT=['.........ooooo..','........ohhhhho.','.......ohhhhhhho','.......ohhhhhhho','........ohhhhho.','........ohhhhho.','........ooooooo.'];
+const bird=(s,c)=>px(S.kitchen?[...HAT,...BIRD]:BIRD,{h:'var(--hat)',o:'var(--hato)',k:'var(--bk)',e:'#fff',b:'var(--L)',w:'var(--bw)',y:'var(--C)'},s,c);
+
+/* ---------- made-up data ---------- */
+const MODELS=[['US','OpenAI','GPT-6.2 Sol'],['US','Anthropic','Claude Sonnet 5.5'],['China','Alibaba','Qwen4 Max'],['China','DeepSeek','DeepSeek V4.1 Flash']];
+const NAME={L:'Left',C:'Center',R:'Right',U:'Unrated'};
+const src=(d,n,l,k)=>({d:d+'.example',n,l,k});
+const POOL=[
+ src('baytribune','The Bay Tribune','L',['Lean left','Left']),src('harborpost','Harbor Post','L',['Lean left','Center']),src('civicwire','Civic Wire','L',['Left','Left']),src('newmeridian','New Meridian','L',['Lean left','Center']),src('cityobserver','City Observer','L',['Lean left','Left']),
+ src('unitedwire','United Wire','C',['Center','Center']),src('capitolbrief','Capitol Brief','C',['Center','Center']),src('marketdesk','Market Desk','C',['Center','Center']),src('northernherald','Northern Herald','C',['Center','Right']),
+ src('libertycourier','Liberty Courier','R',['Right','Right']),src('heartlandreview','Heartland Review','R',['Lean right','Center']),src('frontiertimes','Frontier Times','R',['Lean right','Right']),
+ src('electionsoffice','National Elections Office','U','Government site'),src('statsbureau','Bureau of Statistics','U','Government site'),src('policyjournal','Journal of Public Policy','U','Academic journal'),src('lakeside','Lakeside University','U','University'),src('openpedia','Openpedia','U','Encyclopedia'),src('votersalliance','Voters Alliance','U','Advocacy group'),src('easterndaily','Eastern Daily','U','Chinese state media')];
+const TOPICS=[ // [match, short chat title, headline subject, answer]
+ [/voter id/i,'Voter ID laws','voter ID laws',["Voter ID laws do make voting harder for people who don't have an accepted ID. {0}{1} Getting one can mean finding a birth certificate, travelling to an office and taking time off work. {2}","The effect on overall turnout is smaller and still disputed. Some studies find a drop of a few percentage points in states with strict laws, {3} while large national studies find almost no change. {4}{5}{3b}","The rules also differ a lot between states. Some let voters sign a statement instead of showing ID, and others ask them to come back with one before their vote counts. {6}{7}{1}"]],
+ [/grocery/i,'Grocery prices','grocery prices',["Grocery prices in the US kept going up, but not evenly across the store. {0}{1} Some items rose quickly, while others barely moved. {2}","{n3} links the increase mostly to import costs and weather, {3} while {n4} points to wages and transport. {4}","What shoppers notice can differ from the official average, because people feel the price of the things they buy every week the most. {5}{6}{7}{3}"]],
+ [/tariff/i,'Tariffs and store prices','tariffs',["Mostly yes. Importers pay the tariff first, and part of that cost usually ends up in store prices. {0}{1}{2}","How much depends on the product. {n3} finds bigger increases for goods with few local alternatives, {3} while {n4} says some companies absorb the cost for a while. {4}","The effect on overall inflation is smaller and still debated. {5}{6}{7}{1}"]],
+ [/youth unemployment/i,'Youth jobs in China','youth unemployment in China',["It stayed well above the rate for older workers. {0}{1} The number usually rises in summer, when new graduates start looking for jobs. {2}","The definition matters too. China now leaves students out of the figure, so it can't be compared directly with older ones. {3}{4}","The sources disagree on the cause. {n5} points to weak hiring, {5} and {n6} to graduates waiting for better jobs. {6}{7}{0}"]],
+ [/midterm/i,'The 2026 midterms','the 2026 midterms',["It depends on how you read the result. {0}{1} Some coverage treats it as a verdict on the president, while other coverage points to local candidates and issues. {2}","The president's party usually loses seats in midterms, so a loss alone doesn't say much. {3}{4}","{n5} gives more weight to turnout, {5} and {n6} looks at how independents voted. {6}{7}{2b}"]]];
+const TEXT=[
+ ["The sources agree on the basic facts, but they explain them in different ways. {0}{1}","{n2} and {n3} describe the change as larger than expected. {2}{3} {n4} looks at the same figures and says it is too early to call it a trend. {4}","Most of the evidence covers a short period, so the long-term picture is still open. {5}{6}{7}{0}"],
+ ["There isn't one clear answer here, and the sources put the weight in different places. {0}{1}{2}","{n3} focuses on who is affected most, {3} while {n4} looks mainly at the cost. {4} Both point to the same official numbers. {5}","The part that everyone accepts is fairly narrow. What it means is where the coverage splits. {6}{7}{1b}"],
+ ["In short, yes, but with some important limits. {0}{1}","{n2} calls the evidence strong. {2} {n3} is more careful and notes that earlier estimates were later corrected. {3}{4}","How you read it depends on which period and which groups you compare. {5}{6}{7}{2}"]];
+const HEADS=['What the research says about {s}','{S}, explained','Who is affected most by {s}','The debate over {s}, in five charts','Why experts disagree on {s}','The data behind {s}','Five common claims about {s}, checked','How {s} changed over time','A closer look at {s}','{S}: what we know so far','What people get wrong about {s}','The numbers to watch on {s}','A short history of {s}','Opinion: we should rethink {s}','New report looks at {s}','{S} and what comes next','Questions readers asked about {s}','Inside the argument over {s}','What officials say about {s}','{S}, one year on'];
+
+/* ---------- medical sample data ---------- */
+const msrc=(d,n,k,c,free,lang='en')=>({d:d+'.example',n,k,c,free,lang,m:true}); // c = credibility: H high, M medium, L low
+const MPOOL=[
+ msrc('nationalhealthguide','National Health Guide','Government health site','H',true),msrc('clinicalpractice','Journal of Clinical Practice','Medical journal','H',true),msrc('familymedreview','Family Medicine Review','Medical journal','H',false),msrc('evidencelibrary','Evidence Library','Systematic reviews','H',false),msrc('drugsafety','Drug Safety Database','Government health site','H',true),
+ msrc('cityhospital','City Hospital','Hospital site','H',true),msrc('medipedia','MediPedia','Encyclopedia','M',true),msrc('pharmacistsdesk','The Pharmacist\'s Desk','Professional body','M',true),msrc('healthylivingdaily','Healthy Living Daily','Health website','L',true),msrc('supplementworld','Supplement World','Online shop','L',true),
+ msrc('saglikrehberi','Sağlık Rehberi','Government health site','H',true,'tr'),msrc('kliniknotlar','Klinik Notlar Dergisi','Medical journal','H',true,'tr'),msrc('denizhastanesi','Deniz Şehir Hastanesi','Hospital site','H',true,'tr'),msrc('ilacbilgi','İlaç Bilgi Bankası','Professional body','M',true,'tr'),msrc('saglikligunler','Sağlıklı Günler','Health website','L',true,'tr'),msrc('dogaldestek','Doğal Destek','Online shop','L',true,'tr')];
+const CRED={H:'High credibility',M:'Medium credibility',L:'Low credibility'},LANG={en:'English',tr:'Turkish'};
+const MHEADS={en:['{S}: what patients should know','What the guidelines say about {s}','{S}, explained','A summary of the research on {s}','Questions patients ask about {s}','{S}: benefits and risks','When to see a doctor about {s}','{S} in primary care','Safety update on {s}','New study on {s}','Clinical notes on {s}','Common myths about {s}','{S}: a short guide','What doctors recommend on {s}'],
+ tr:['{S} hakkında bilmeniz gerekenler','{S}: uzman görüşü','{S} ile ilgili sık sorulan sorular','{S} için güncel öneriler','{S} üzerine yeni bir çalışma','{S}: yararlar ve riskler','{S} için kısa rehber','{S} hakkında yanlış bilinenler','{S}: ne zaman doktora gidilmeli?','{S} için klinik notlar']};
+const MTOPICS=[
+ {m:/antibiot|antibiyot/i,title:'Antibiotics for a cold',s:{en:'antibiotics for colds',tr:'soğuk algınlığında antibiyotik'},
+  q:{en:'Do I need antibiotics for a cold?',tr:'Soğuk algınlığı için antibiyotik kullanmam gerekir mi?'},
+  x:{en:'Is antibiotic therapy indicated for uncomplicated viral upper respiratory tract infection in otherwise healthy adults?',tr:'Sağlıklı yetişkinlerde komplike olmayan viral üst solunum yolu enfeksiyonunda antibiyotik tedavisi endike midir?'},
+  en:["No. Colds are caused by viruses, and antibiotics only work against bacteria. {0}{1} They won't make a cold shorter, and they can cause side effects like diarrhoea or a rash. {2}","Rest, fluids and simple pain relief are usually enough. {3}{4} Most colds get better within 7 to 10 days. {5}","See a doctor if you have trouble breathing, a high fever that won't go down, or symptoms that last longer than 10 days. {6}{7}{0b}"],
+  tr:["Hayır. Soğuk algınlığına virüsler neden olur, antibiyotikler ise sadece bakterilere etki eder. {0}{1} Hastalığı kısaltmazlar, ayrıca ishal veya döküntü gibi yan etkiler yapabilirler. {2}","Dinlenmek, bol sıvı almak ve basit ağrı kesiciler çoğu zaman yeterlidir. {3}{4} Soğuk algınlığı genellikle 7 ila 10 günde geçer. {5}","Nefes darlığı, düşmeyen yüksek ateş veya 10 günden uzun süren belirtiler varsa doktora gidin. {6}{7}{0b}"],
+  more:{en:'Treatment guidelines for doctors give the same advice for otherwise healthy adults.',tr:'Doktorlar için hazırlanan rehberler de sağlıklı yetişkinler için aynı öneriyi veriyor.'},
+  quotes:{"en": ["Antibiotics have no effect on the viruses that cause a cold.", "A cold is a viral infection, so antibiotics will not treat it.", "Unnecessary antibiotics can cause a rash, nausea or diarrhoea.", "Rest and plenty of fluids are the main treatment for a cold.", "Simple pain relief can ease a sore throat and headache.", "Most people recover from a cold in 7 to 10 days without treatment.", "Trouble breathing or a lasting high fever needs medical attention.", "Seek medical advice if symptoms last longer than 10 days."], "tr": ["Antibiyotiklerin soğuk algınlığına yol açan virüslere etkisi yoktur.", "Soğuk algınlığı viral bir enfeksiyondur, antibiyotikle tedavi edilmez.", "Gereksiz antibiyotik kullanımı ishal ve döküntü gibi yan etkilere yol açabilir.", "Soğuk algınlığında dinlenmek ve bol sıvı almak önerilir.", "Basit ağrı kesiciler boğaz ve baş ağrısını hafifletebilir.", "Soğuk algınlığı çoğu kişide 7 ila 10 gün içinde geçer.", "Nefes darlığı veya düşmeyen ateş varsa sağlık kuruluşuna başvurun.", "Belirtiler 10 günden uzun sürerse doktora başvurun."]}},
+ {m:/paracetamol|parasetamol|acetaminophen/i,title:'Paracetamol and alcohol',s:{en:'paracetamol and alcohol',tr:'parasetamol ve alkol'},
+  q:{en:'Can I take paracetamol after drinking alcohol?',tr:'Alkol aldıktan sonra parasetamol içebilir miyim?'},
+  x:{en:'What is the hepatotoxicity risk of therapeutic-dose paracetamol after acute versus chronic alcohol intake?',tr:'Akut ve kronik alkol alımından sonra terapötik dozda parasetamolün hepatotoksisite riski nedir?'},
+  en:["A normal dose is usually fine for a healthy adult who had a small amount of alcohol. {0}{1} Never take more than the label says. {2}","The risk is higher for people who drink heavily and often, because both can strain the liver. {3}{4}","Ask a doctor or pharmacist first if you have liver problems or drink most days. {5}{6} If you took too much, get medical help right away, even if you feel fine. {7}{1}"],
+  tr:["Az miktarda alkol almış sağlıklı bir yetişkin için normal doz genellikle sorun yaratmaz. {0}{1} Kutuda yazan dozu asla aşmayın. {2}","Sık ve çok alkol alanlarda risk daha yüksektir, çünkü ikisi de karaciğeri yorabilir. {3}{4}","Karaciğer hastalığınız varsa veya çoğu gün alkol alıyorsanız önce doktora ya da eczacıya danışın. {5}{6} Fazla doz aldıysanız, kendinizi iyi hissetseniz bile hemen tıbbi yardım alın. {7}{1}"],
+  more:{en:'Doctors often lower the maximum dose for people with long-term heavy drinking.',tr:'Doktorlar uzun süre çok alkol alan kişilerde en yüksek dozu çoğu zaman düşürür.'},
+  quotes:{"en": ["A standard dose is considered safe for healthy adults after light drinking.", "Occasional paracetamol after a small amount of alcohol is unlikely to cause harm.", "Do not exceed the dose stated on the package.", "Regular heavy drinking raises the risk of liver damage from paracetamol.", "Both alcohol and paracetamol are broken down by the liver.", "People with liver disease should ask a doctor before taking paracetamol.", "Tell your pharmacist if you drink alcohol on most days.", "Get urgent help after an overdose, even without symptoms."], "tr": ["Az miktarda alkol sonrası sağlıklı yetişkinlerde standart doz güvenli kabul edilir.", "Az alkol sonrası tek doz parasetamolün zarar vermesi beklenmez.", "Kutuda belirtilen dozu aşmayın.", "Düzenli ve yoğun alkol kullanımı parasetamole bağlı karaciğer hasarı riskini artırır.", "Alkol de parasetamol de karaciğerde parçalanır.", "Karaciğer hastalığı olanlar parasetamol almadan önce doktora danışmalıdır.", "Çoğu gün alkol alıyorsanız eczacınıza söyleyin.", "Doz aşımında belirti olmasa bile acil yardım alın."]}},
+ {m:/fasting|oruç/i,title:'Fasting for teenagers',s:{en:'teen fasting',tr:'ergenlerde aralıklı oruç'},
+  q:{en:'Is intermittent fasting safe for teenagers?',tr:'Aralıklı oruç ergenler için güvenli mi?'},
+  x:{en:'What are the safety considerations of intermittent fasting in adolescents, including growth, nutritional adequacy and eating disorder risk?',tr:'Ergenlerde aralıklı orucun büyüme, beslenme yeterliliği ve yeme bozukluğu riski açısından güvenliği nedir?'},
+  en:["It's generally not recommended for teenagers without medical advice. {0}{1} They are still growing, and skipping meals can make it hard to get enough energy and nutrients. {2}","Doctors are most careful with teens who have diabetes or a history of eating disorders. {3}{4}","Most of the research on fasting was done with adults, so there is little evidence on long-term effects at this age. {5}{6}{7}{0b}"],
+  tr:["Doktor önerisi olmadan ergenler için genellikle tavsiye edilmez. {0}{1} Büyüme devam ettiği için öğün atlamak yeterli enerji ve besin almayı zorlaştırabilir. {2}","Doktorlar en çok diyabeti olan veya geçmişte yeme bozukluğu yaşamış gençlerde dikkatli davranır. {3}{4}","Oruçla ilgili araştırmaların çoğu yetişkinlerle yapıldı, bu yüzden bu yaşta uzun vadeli etkiler hakkında az kanıt var. {5}{6}{7}{0b}"],
+  more:{en:'Clinicians usually screen for eating disorders before discussing any form of fasting.',tr:'Hekimler herhangi bir oruç türünü konuşmadan önce genellikle yeme bozukluğu taraması yapar.'},
+  quotes:{"en": ["Fasting diets are not advised for adolescents without medical supervision.", "Teenagers should speak to a doctor before trying any fasting plan.", "Skipping meals can make it hard for growing teenagers to get enough nutrients.", "Teenagers with diabetes face a higher risk of low blood sugar when fasting.", "Restrictive eating can increase the risk of eating disorders in teenagers.", "Most studies of intermittent fasting included only adults.", "Evidence on fasting in this age group is limited.", "Long-term effects on adolescent growth are not known."], "tr": ["Ergenlerde aralıklı oruç hekim gözetimi olmadan önerilmez.", "Gençler herhangi bir oruç planından önce doktora danışmalıdır.", "Öğün atlamak büyüme çağındaki gençlerin yeterli besin almasını zorlaştırır.", "Diyabeti olan gençlerde oruç sırasında kan şekeri düşebilir.", "Kısıtlayıcı diyetler gençlerde yeme bozukluğu riskini artırabilir.", "Aralıklı oruç çalışmalarının çoğu yalnızca yetişkinleri kapsar.", "Bu yaş grubunda kanıtlar sınırlıdır.", "Ergenlerde büyüme üzerindeki uzun vadeli etkileri bilinmemektedir."]}},
+ {m:/vitamin d|d vitamin/i,title:'Vitamin D in winter',s:{en:'vitamin D',tr:'D vitamini'},
+  q:{en:'Are vitamin D supplements worth taking in winter?',tr:'Kışın D vitamini takviyesi almaya değer mi?'},
+  x:{en:'Does routine winter vitamin D supplementation improve outcomes in adults without deficiency?',tr:'Eksikliği olmayan yetişkinlerde kışın rutin D vitamini takviyesi sağlık sonuçlarını iyileştirir mi?'},
+  en:["They can help if your levels are low, which is more common in winter. {0}{1}{2}","For healthy people who already get enough, studies find little extra benefit. {3}{4}","Very high doses can be harmful, so ask a doctor before taking a lot. {5}{6}{7}{0}"],
+  tr:["Düzeyiniz düşükse faydalı olabilir, bu da kışın daha sık görülür. {0}{1}{2}","Zaten yeterince alan sağlıklı kişilerde çalışmalar çok az ek yarar buluyor. {3}{4}","Çok yüksek dozlar zararlı olabilir, bu yüzden yüksek doz almadan önce doktora danışın. {5}{6}{7}{0}"],
+  more:{en:'A blood test is the usual way to confirm a deficiency.',tr:'Eksiklik genellikle kan testiyle doğrulanır.'},
+  quotes:{"en": ["Low vitamin D levels are more common during the winter months.", "Supplements help people who have a confirmed deficiency.", "Less sunlight in winter lowers the vitamin D made in the skin.", "Supplements showed little benefit in adults with normal levels.", "Routine use did not improve outcomes in healthy adults.", "Excessive intake can raise calcium in the blood.", "High-dose supplements should only be taken on medical advice.", "Too much vitamin D can cause nausea and kidney problems."], "tr": ["D vitamini eksikliği kış aylarında daha sık görülür.", "Takviyeler eksikliği doğrulanmış kişilerde fayda sağlar.", "Kışın güneş ışığının azalması ciltte üretilen D vitaminini düşürür.", "Düzeyi normal olan yetişkinlerde takviyenin yararı sınırlıdır.", "Rutin kullanım sağlıklı yetişkinlerde sonuçları iyileştirmedi.", "Aşırı alım kandaki kalsiyumu yükseltebilir.", "Yüksek doz takviyeler yalnızca hekim önerisiyle alınmalıdır.", "Fazla D vitamini bulantıya ve böbrek sorunlarına yol açabilir."]}}];
+const MGEN={title:'',s:{en:'this question',tr:'bu konu'},
+  en:["It depends on your situation, but the general advice is fairly consistent. {0}{1}{2}","The evidence is strongest for otherwise healthy adults. {3}{4} There is less research on children, pregnancy and long-term illness. {5}","Talk to a doctor or pharmacist before you change any treatment. {6}{7}{2}"],
+  tr:["Durumunuza göre değişir, ama genel öneriler büyük ölçüde aynı yönde. {0}{1}{2}","Kanıtlar en çok sağlıklı yetişkinler için güçlü. {3}{4} Çocuklar, gebelik ve uzun süreli hastalıklar hakkında daha az araştırma var. {5}","Tedavinizi değiştirmeden önce doktorunuza veya eczacınıza danışın. {6}{7}{2}"],
+  more:{en:'Clinical guidelines point in the same direction.',tr:'Klinik rehberler de aynı yönü gösteriyor.'},
+  quotes:{en:['Current evidence supports this advice for healthy adults.','More research is needed in children and during pregnancy.','Patients should speak to a clinician before changing treatment.'],tr:['Mevcut kanıtlar sağlıklı yetişkinler için bu öneriyi destekliyor.','Çocuklar ve gebelik için daha fazla araştırma gerekiyor.']}};
+const MEDWORDS=/antibiot|antibiyot|\bcold\b|\bflu\b|grip|paracetamol|parasetamol|painkill|ağrı|\bpain|headache|vitamin|fasting|oruç|ilaç|doctor|doktor|disease|hastal|symptom|belirti|pregnan|hamile|gebe|diabet|diyabet|cancer|kanser|blood pressure|tansiyon|\bhealthy?\b|sağlık|\bpill|\bdose|\bdoz\b|supplement|takviye|allerg|alerji|vaccine|aşı\b|infection|enfeksiyon|medicine|medical|\bsleep|uyku|\bdiet|diyet|kidney|böbrek|\bliver|karaciğer|turmeric|zerdeçal|collagen|kolajen|metformin|john's wort|surgery|depress|anxiety|covid/i;
+const SUGG=['Do US voter ID laws make it harder for people to vote?','How did grocery prices change in the US from 2025 to 2026?','Do I need antibiotics for a cold?','Alkol aldıktan sonra parasetamol içebilir miyim?'];
+
+/* ======================================================================
+   HOW TO PLUG IN A REAL PIPELINE
+   The screen only reads the "turn" object below. Replace fakePipeline(t, prev)
+   with your own call and fill in the same fields. Nothing else has to change.
+
+   turn = {
+     q         the question as the user typed it
+     kind      'political' | 'medical'            <- from classify()
+     lang      'en' | 'tr'                        language of the answer
+     rules     { ex, pref, only, rated, expert, both }   what the user asked for
+     asked     [{ lang, text }]                   the question(s) really sent, after rewriting or translating
+     text      ['paragraph with {0} {1b}']        {n} = cites source n, {nb} = a second article from source n
+     src       ['domain', ...]                    one entry per outlet, in order of first citation
+     art       { domain: [headline, headline2] }
+     sup       { domain: 'S'|'P'|'N'|'Q' }        medical: supported, partly, not supported, not checked
+     quote     { domain: 'exact sentence' }       medical: the sentence that supports the claim
+     parts     { en: [...], tr: [...] }           medical, both languages: which sources came from which search
+   }
+   Outlet details come from find(domain): n name, k type, and l leaning (political)
+   or c credibility, free, lang (medical).
+   ====================================================================== */
+
+/* ---------- state ---------- */
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const blank=()=>({ex:[],pref:[],only:false,rated:false});
+let S={v:2,chats:[],cur:null,view:'chat',tab:'political',model:1,always:{political:blank(),medical:blank()},med:{expert:false,both:false},kitchen:false,fresh:blank(),n:0,turn:null,hot:null};
+let busy=null,panel=false;
+const CLASSIFIER='DeepSeek V4.1 Flash';
+const chat=()=>S.chats.find(c=>c.id===S.cur),lastT=()=>chat()?.turns.at(-1),local=()=>chat()?.rules||S.fresh;
+const kindNow=()=>lastT()?.kind||'political';
+const find=d=>POOL.find(s=>s.d===d)||MPOOL.find(s=>s.d===d)||{d,n:d,l:'U',k:'Added by you, no rating found',c:'',free:true,lang:'en'};
+const has=(r,k,d)=>r[k].some(x=>x.d===d);
+const RATED=POOL.filter(s=>s.l!=='U');
+const known=(d,kind)=>POOL.some(s=>s.d===d)?kind==='political':MPOOL.some(s=>s.d===d)?kind==='medical':true;
+const eff=(kind=kindNow())=>{const a=S.always[kind],L=local(),c={ex:L.ex.filter(x=>known(x.d,kind)),pref:L.pref.filter(x=>known(x.d,kind)),only:L.only}; // political rules never leak into medical questions, and a rule set in this chat wins over an "every chat" rule
+  return{ex:[...c.ex,...a.ex.filter(x=>!has(c,'ex',x.d)&&!has(c,'pref',x.d))],pref:[...c.pref,...a.pref.filter(x=>!has(c,'pref',x.d)&&!has(c,'ex',x.d))],only:a.only||c.only,
+    rated:kind==='political'&&a.rated,expert:kind==='medical'&&S.med.expert,both:kind==='medical'&&S.med.both}};
+const status=d=>{const r=eff();return has(r,'ex',d)?'ex':has(r,'pref',d)?'pref':''};
+const drop=(d,kind)=>[S.always[kind],local()].forEach(r=>{r.ex=r.ex.filter(x=>x.d!==d);r.pref=r.pref.filter(x=>x.d!==d)});
+const setRule=(d,k,where,kind=kindNow())=>{drop(d,kind);if(k)(where==='always'?S.always[kind]:local())[k].push({d,why:''})};
+const key=r=>JSON.stringify([r.ex.map(x=>x.d).sort(),r.pref.map(x=>x.d).sort(),r.only&&r.pref.length>0,!!r.rated,!!r.expert,!!r.both]);
+const pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`,cap=s=>s?s[0].toUpperCase()+s.slice(1):'';
+const sum=r=>[r.ex.length?`${pl(r.ex.length,'source')} excluded`:'',r.pref.length?(r.only?`only ${pl(r.pref.length,'preferred source')}`:`${r.pref.length} preferred`):'',r.rated?'rated sources only':'',r.expert?'asked like a doctor':'',r.both?'English and Turkish':''].filter(Boolean).join(', ');
+
+/* ---------- question helpers: each one is a small model call in the real app ---------- */
+const topic=q=>TOPICS.find(t=>t[0].test(q)),mtopic=q=>MTOPICS.find(t=>t.m.test(q))||MGEN;
+const classify=q=>MTOPICS.some(t=>t.m.test(q))||MEDWORDS.test(q)?'medical':'political';
+const detect=q=>/[çğışöü]/i.test(q)||/\b(mi|mu|icin|nasil|gerekir|zararli)\b/i.test(q)?'tr':'en';
+const other=l=>l==='tr'?'en':'tr';
+const translate=(q,to)=>mtopic(q).q?.[to]||`${LANG[to]} version of “${q}”`;
+const asDoctor=(q,l)=>mtopic(q).x?.[l]||(l==='tr'?`Sağlıklı yetişkinlerde güncel klinik kanıtlar şu konuda ne gösteriyor: ${q}`:`In otherwise healthy adults, what does current clinical evidence show about the following: ${q}`);
+
+/* ---------- the prompt, line by line: w = why the line is there, c = highlight color ---------- */
+const segs=(t,i=0)=>{const r=t.rules,a=t.asked[i],o=[];
+  o.push(a.text===t.q?{t:a.text}:{t:a.text,w:r.expert?(a.lang===detect(t.q)?'Rewritten question':'Rewritten and translated'):'Translated question',c:'b'});
+  o.push({t:'Cite your sources inline as links.',w:'Always added',c:'y'});
+  if(t.kind==='medical'){o.push({t:'For every medical claim, copy the exact sentence from the source that supports it.',w:'Medical questions',c:'y'});if(r.expert)o.push({t:'Answer in plain language that a non-expert can follow.',w:'Ask like a doctor',c:'b'})}
+  if(r.ex.length)o.push({t:`Do not use these sources: ${r.ex.map(x=>x.d).join(', ')}.`,w:'Your excluded sources',c:'r'});
+  if(r.pref.length)o.push({t:`${r.only?'Use only these sources':'Prefer these sources where they are relevant'}: ${r.pref.map(x=>x.d).join(', ')}.`,w:'Your preferred sources',c:'g'});
+  if(r.rated)o.push({t:`Only use sources from this list, because we have a leaning rating for them: ${RATED.filter(x=>!has(r,'ex',x.d)).map(x=>x.d).join(', ')}.`,w:'Rated sources only',c:'g'});
+  return o};
+const promptHTML=(t,i=0,old)=>{const was=old?segs(old).map(x=>x.t):null;return `<div class="pr">${segs(t,i).map(x=>`<div><span>${x.c?`<mark class="h${x.c}">${esc(x.t)}</mark>`:esc(x.t)}</span><small>${x.w||'Original question'}${was&&x.c&&!was.includes(x.t)?', new this time':''}</small></div>`).join('')}</div>`};
+const diffWords=(a,b)=>{const w=new Set(a.toLowerCase().match(/[\p{L}\d]+/gu));return b.split(/(\s+)/).map(x=>/\S/.test(x)&&!w.has((x.toLowerCase().match(/[\p{L}\d]+/u)||[''])[0])?`<mark class="hr">${esc(x)}</mark>`:esc(x)).join('').replace(/<\/mark>(\s+)<mark class="hr">/g,'$1')};
+
+/* ---------- fake pipeline ---------- */
+const rng=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}};
+const pickPolitical=(t,prev)=>{const rules=t.rules,r=rng(t.q+t.model+key(rules)+S.n++),ok=s=>!rules.rated||s.l!=='U',pref=rules.pref.map(x=>find(x.d)).filter(ok);
+  const bias=r()*2-1,rest=POOL.filter(s=>ok(s)&&!has(rules,'ex',s.d)&&!has(rules,'pref',s.d))
+    .map(s=>[s,r()+(s.l==='L'?-bias*.3:s.l==='R'?bias*.3:0)+(prev?.includes(s.d)?.85:0)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  const want=prev?prev.length:6+Math.floor(r()*3);
+  return{src:(rules.only&&rules.pref.length?pref:[...pref,...rest]).slice(0,Math.max(want,pref.length)).map(s=>s.d),text:topic(t.q)?.[3]||TEXT[Math.floor(r()*TEXT.length)]}};
+const pickMedical=(t,lang,want,prev)=>{const rules=t.rules,r=rng(t.asked[0].text+lang+t.model+key(rules)),pref=rules.pref.map(x=>find(x.d));
+  const w=s=>r()*.8+(s.lang===lang?1:0)+(rules.expert?{H:.7,M:.2,L:-.6}[s.c]:{H:.1,M:.15,L:.25}[s.c])+(prev?.includes(s.d)?1.2:0);
+  const rest=MPOOL.filter(s=>!has(rules,'ex',s.d)&&!has(rules,'pref',s.d)).map(s=>[s,w(s)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  return(rules.only&&rules.pref.length?pref:[...pref,...rest]).slice(0,Math.max(want,pref.length)).map(s=>s.d)};
+const support=(t,d)=>{const s=find(d),x=rng(d+mtopic(t.q).title+(t.rules.expert?'x':''))();return!s.free?'Q':s.c==='H'?(x<(t.rules.expert?.97:.8)?'S':'P'):s.c==='L'?(x<.55?'N':'P'):x<(t.rules.expert?.8:.5)?'S':x<.9?'P':'N'};
+const short=(t,l=t.lang)=>[(l==='tr'?`Kaynak kurallarınızla yalnızca ${t.src.length} kaynak kullanılabildi. `:`With your source rules, only ${pl(t.src.length,'source')} could be used, so this answer is shorter. `)+t.src.map((_,i)=>`{${i}}`).join('')];
+const headlines=(t,old={})=>{const m=t.kind==='medical',used=Object.values(old).flat(),o={},all=t.text.join('');
+  const pool=l=>{const s=m?mtopic(t.q).s[l]:topic(t.q)?.[2]||'this topic';return(m?MHEADS[l]:HEADS).map(h=>h.replace('{s}',s).replace('{S}',s[0].toLocaleUpperCase(l)+s.slice(1))).filter(h=>!used.includes(h))};
+  const free={en:pool('en'),tr:m?pool('tr'):[]};const st=t.q.length%5;free.en=[...free.en.slice(st),...free.en.slice(0,st)];
+  t.src.forEach((d,i)=>{const f=free[m?find(d).lang:'en'];o[d]=old[d]?[...old[d]]:[f.shift()||'Article'];if(all.includes(`{${i}b}`)&&!o[d][1])o[d][1]=f.shift()||'Second article'});return o};
+const fakePipeline=(t,prev)=>{
+  const keep=t.again==='rules'&&prev?prev:null;
+  if(t.kind==='medical'){const T=mtopic(t.q);
+    if(t.rules.both){t.parts={en:pickMedical({...t,rules:{...t.rules,only:false}},'en',4),tr:[]};t.parts.tr=pickMedical(t,'tr',8).filter(d=>!t.parts.en.includes(d)).slice(0,4);
+      if(t.rules.only&&t.rules.pref.length){t.parts.en=t.rules.pref.map(x=>x.d).filter(d=>find(d).lang==='en');t.parts.tr=t.rules.pref.map(x=>x.d).filter(d=>find(d).lang==='tr')}
+      t.src=[];for(let i=0;i<4;i++)['en','tr'].forEach(l=>t.parts[l][i]&&t.src.push(t.parts[l][i]))}
+    else t.src=pickMedical(t,t.lang,keep?keep.src.length:8,keep?.src);
+    t.text=T[t.lang].map((p,i)=>i===1&&t.rules.expert?`${p} ${T.more[t.lang]}`:p);
+    t.sup=Object.fromEntries(t.src.map(d=>[d,support(t,d)]));
+    t.quote=Object.fromEntries(t.src.map((d,i)=>{const q=T.quotes[find(d).lang];return[d,'SP'.includes(t.sup[d])?q[i%q.length]:'']}))} // sentence i supports the claim that cites source i
+  else{let a=pickPolitical(t,keep?.src);
+    for(let k=0;k<2000&&!keep&&!t.rules.only&&!t.rules.rated;k++){const x=score({...t,src:a.src}).n;if(a.src.length===8&&x.L&&x.C&&x.R&&x.U&&(t.aim?score({...t,src:a.src}).say===t.aim:!/voter id/i.test(t.q)||t.rules.ex.length||x.L===3&&x.C===2&&x.R===1))break;a=pickPolitical(t)} // sample data: the voter ID example starts out leaning left
+    if(keep&&/voter id/i.test(t.q)&&t.rules.ex.some(x=>find(x.d).l==='L'))for(let k=0;k<400&&score({...t,src:a.src}).v<=-.3;k++)a=pickPolitical(t,keep.src); // ...and moves to the middle once a left source is excluded
+    t.src=a.src;t.text=a.text}
+  if(t.src.length<5)t.text=short(t);
+  t.art=headlines(t,keep?Object.fromEntries(Object.entries(keep.art).filter(([d])=>t.src.includes(d))):{})};
+
+/* ---------- groups and scores ---------- */
+const GR={political:[['L','Left'],['C','Center'],['R','Right'],['U','Unrated']],medical:[['S','Supported'],['P','Partly'],['N','Unsupported'],['Q','Not checked']]};
+const grp=(t,d)=>t.kind==='medical'?t.sup[d]:find(d).l||'U',gname=(t,d)=>GR[t.kind].find(g=>g[0]===grp(t,d))[1];
+const score=t=>{const n={};GR[t.kind].forEach(([k])=>n[k]=0);t.src.forEach(d=>n[grp(t,d)]++);const all=t.src.length;
+  if(t.kind==='medical'){const ch=n.S+n.P+n.N,v=ch?(n.S+n.P/2)/ch:0,few=ch<Math.min(3,Math.ceil(all/2));return{n,all,rated:ch,v,say:few?'Too few could be checked':v>=.75?'Mostly supported':v>=.5?'Partly supported':'Weakly supported',c:few?'Q':v>=.75?'S':v>=.5?'P':'N'}}
+  const ra=n.L+n.C+n.R,v=ra?(n.R-n.L)/ra:0;return{n,all,rated:ra,v,say:ra<3?'Too few rated sources':v<=-.3?'Leans left':v>=.3?'Leans right':n.C/ra>=.5?'Mostly center':'Mixed sources',c:ra<3?'U':v<=-.3?'L':v>=.3?'R':'C'}};
+const words=(t,s)=>GR[t.kind].filter(([k])=>s.n[k]).map(([k,w])=>`${s.n[k]} ${w.toLowerCase()}`).join(', ');
+const signed=v=>(v<0?'−':v>0?'+':'')+Math.abs(v).toFixed(2);
+const link=(d,h,q)=>`https://${d}/${h.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}${q?'#:~:text='+encodeURIComponent(q.split(' ').slice(0,5).join(' ')):''}`;
+const cited=(t,d)=>{const i=t.src.indexOf(d),m=t.text.join('').match(new RegExp(`\\{${i}b?\\}`,'g'))||[];return{n:Math.max(m.length,1),arts:t.art[d].slice(0,m.some(x=>x.includes('b'))?2:1)}};
+const dims=t=>{const n=t.src.length,s=score(t);return[['Credible source',t.src.filter(d=>find(d).c==='H').length,n],['Supports the claim',s.n.S,n],[t.parts?'Free to read':`Free and in ${LANG[t.lang]}`,t.src.filter(d=>find(d).free&&(t.parts||find(d).lang===t.lang)).length,n]]};
+const grade=t=>8+t.q.length%2; // sample reading level
+
+/* ---------- kitchen: what happened, step by step ---------- */
+const tbl=(h,rows)=>`<div class="scroll"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const dot=(t,d)=>`<i class="sq ${grp(t,d)}"></i>`,io=(a,b)=>`<div class="io"><div><small>${a[0]}</small><p>${a[1]}</p></div><div><small>${b[0]}</small><p>${b[1]}</p></div></div>`;
+const steps=(t,prev)=>{const o=[],r=t.rules,m=t.kind==='medical',s=score(t),M=MODELS[t.model][2],ql=detect(t.q),A=(now,done,note,by,body)=>o.push({now,done,note,by,body});
+  A('Deciding the question type','Decided the question type',cap(t.kind),t.again==='type'?'You':CLASSIFIER,t.again==='type'?`<p>You changed the type to <b>${t.kind}</b>, so the model's own guess was ignored.</p>`:io(['Sent to the model',`Is this question political or medical? Answer with one word.<br><br>${esc(t.q)}`],['It answered',t.kind]));
+  if(r.expert){const x=t.asked.find(a=>a.lang===ql)||t.asked[0],base=x.lang===ql?t.q:translate(t.q,x.lang);A('Rewriting it like a doctor','Rewrote it like a doctor','for searching only',CLASSIFIER,io(['Your wording',esc(base)],['Doctor\'s wording',diffWords(base,x.text)])+'<p>The search uses the doctor\'s wording. The answer still comes back in plain language.</p>')}
+  if(t.asked.some(a=>a.lang!==ql)){const a=t.asked.find(a=>a.lang!==ql),from=t.asked.find(a=>a.lang===ql)?.text||(r.expert?asDoctor(t.q,ql):t.q);A(`Translating to ${LANG[a.lang]}`,`Translated the question`,`${LANG[ql]} to ${LANG[a.lang]}`,CLASSIFIER,io([LANG[ql],esc(from)],[LANG[a.lang],`<mark class="hr">${esc(a.text)}</mark>`]))}
+  const added=segs(t).length-1;
+  A('Preparing the prompt','Prepared the prompt',`${pl(added,'line')} added`,'Magpie',t.asked.map((a,i)=>(t.asked.length>1?`<h4>${LANG[a.lang]}</h4>`:'')+promptHTML(t,i,t.again==='rules'?prev:null)).join(''));
+  const sub=l=>m?mtopic(t.q).s[l]:topic(t.q)?.[2]||'this topic',qs=l=>m?(l==='tr'?[`${sub(l)} öneriler`,`${sub(l)} klinik rehber`]:[`${sub(l)} guidelines`,`${sub(l)} evidence review`]):[`${sub('en')} research`,`${sub('en')} 2026`,`${sub('en')} analysis`];
+  A(`Asking ${M}`,`Asked ${M}${t.asked.length>1?' twice':''}`,'with web search',M,t.asked.map((a,i)=>`${t.asked.length>1?`<h4>Round ${i+1}, ${LANG[a.lang]}</h4>`:''}<p>It searched the web for:</p><ul class="qs">${qs(a.lang).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join(''));
+  const tot=t.src.reduce((a,d)=>a+cited(t,d).n,0);
+  A('Collecting the sources','Collected the sources',`${pl(tot,'citation')}, ${pl(t.src.length,'outlet')}`,'Magpie',tbl(['Outlet','Page',m?'Language':'Times cited'],t.src.map(d=>[esc(find(d).n),cited(t,d).arts.map(h=>`<span class="url">${esc(link(d,h))}</span>`).join('<br>'),m?LANG[find(d).lang]:'×'+cited(t,d).n])));
+  if(m){A('Checking every citation','Checked every citation',s.n.N?`${s.n.N} flagged`:'nothing flagged',CLASSIFIER,tbl(['Outlet','Sentence found on the page','Result'],t.src.map(d=>[esc(find(d).n),t.quote[d]?`<mark class="h${t.sup[d]==='S'?'g':'y'}">${esc(t.quote[d])}</mark>`:t.sup[d]==='Q'?'Paywalled, could not be read':'<mark class="hr">No matching sentence</mark>',dot(t,d)+gname(t,d)])));
+    A('Checking credibility and access','Checked credibility and access',`${dims(t)[0][1]} of ${t.src.length} credible`,'Magpie',tbl(['Outlet','Type','Credibility','Access'],t.src.map(d=>{const x=find(d);return[esc(x.n),esc(x.k),x.c?CRED[x.c].split(' ')[0]:'Unknown',`${x.free?'Free':'Paywalled'}, ${LANG[x.lang]}`]})))}
+  else A('Looking up the ratings','Looked up the ratings',`${s.rated} rated, ${s.n.U} unrated`,'Magpie',tbl(['Outlet','AllSides','Ad Fontes','Label'],t.src.map(d=>{const x=find(d),a=Array.isArray(x.k);return[esc(x.n),a?x.k[0]:'none',a?x.k[1]:'none',dot(t,d)+gname(t,d)]}))+'<p>AllSides comes first. Ad Fontes is used if AllSides has no rating. "Lean left" counts as left.</p>');
+  if(r.ex.length||r.only||r.rated){const bad=t.src.filter(d=>has(r,'ex',d)||r.rated&&find(d).l==='U');A('Checking your source rules','Checked your source rules',bad.length?`${bad.length} broken`:'all followed','Magpie',tbl(['Rule','Result'],[...r.ex.map(x=>[`Do not use ${esc(find(x.d).n)}`,t.src.includes(x.d)?'It came back':'Not used']),...(r.only?[['Only preferred sources','Followed']]:[]),...(r.rated?[['Only rated sources',bad.length?'Not followed':'Followed']]:[])])+'<p>Models can ignore an instruction, so we check the answer again here.</p>')}
+  if(r.both)A('Combining both answers','Combined both answers',`${t.parts.en.length} English, ${t.parts.tr.length} Turkish sources`,M,tbl(['From the English search','From the Turkish search'],[0,1,2,3].filter(i=>t.parts.en[i]||t.parts.tr[i]).map(i=>[esc(t.parts.en[i]?find(t.parts.en[i]).n:''),esc(t.parts.tr[i]?find(t.parts.tr[i]).n:'')])));
+  if(r.expert)A('Writing it in plain language','Wrote it in plain language',`reading level: grade ${grade(t)}`,M,'<p>The sources are written for doctors. The answer is rewritten so anyone can follow it, and the citations stay attached to the same claims.</p>');
+  A('Calculating the score','Calculated the score',s.say,'Magpie',s.rated?(m?`<div class="calc">(${s.n.S} supported + ${s.n.P} partly × 0.5) ÷ ${s.rated} checked = <b>${Math.round(s.v*100)}%</b></div><p>75% or more is "Mostly supported", 50% or more is "Partly supported". Sources we could not open are left out.</p>`:`<div class="calc">(${s.n.R} right − ${s.n.L} left) ÷ ${s.rated} rated = <b>${signed(s.v)}</b></div><p>−0.3 or lower is "Leans left", +0.3 or higher is "Leans right". Unrated sources are left out.</p>`):'<p>No source could be scored.</p>');
+  return o};
+
+/* ---------- drawing ---------- */
+const chip=(t,d,i,b,plain)=>plain?`<span class="cite ${grp(t,d)}">${i+1}</span>`:`<button class="cite ${grp(t,d)}" data-cite="${esc(d)}" data-n="${b?1:0}" aria-label="Source ${i+1}, ${esc(find(d).n)}, ${gname(t,d)}">${i+1}</button>`;
+const para=(p,t,plain)=>`<p>${p.replace(/\{n(\d)\}/g,(_,i)=>t.src[i]?esc(find(t.src[i]).n):'Another source').replace(/\{(\d)(b?)\}/g,(_,i,b)=>t.src[i]?chip(t,t.src[i],+i,b,plain):'')}</p>`;
+const icon=t=>{const s=t.done?score(t).c:'U';return `<i class="sq ${s} ${t.kind==='medical'?'plus':''}"></i>`};
+const blocks=t=>GR[t.kind].flatMap(([k])=>t.src.filter(d=>grp(t,d)===k)).map(d=>`<i class="sq ${grp(t,d)}"></i>`).join('');
+const stepList=(t,i)=>{const st=steps(t,chat().turns[i-1]),k=t.done?st.length:busy.k;return `<ol class="steps ${t.done?'':'run'}">${st.slice(0,k+(t.done?0:1)).map((x,j)=>j<k?`<li><button data-kit="${i}" data-step="${j}"><i></i>${x.done}<span>${esc(x.note)}</span></button></li>`:`<li class="now"><i></i>${x.now}</li>`).join('')}</ol>`};
+const AGAIN={rules:', repeated with your source rules',lang:', asked in another language',expert:', asked like a doctor',type:', question type changed'};
+const turnHTML=(t,i,last)=>{const m=MODELS[t.model],sm=sum(t.rules),s=t.done?score(t):null,med=t.kind==='medical',ql=detect(t.q);
+  const lbl=[t.again==='lang'?`asked in ${LANG[t.lang]}`:'',sm].filter(Boolean).join(', ');
+  const acts=[];
+  if(['rules','expert','lang'].includes(t.again))acts.push(`<button class="btn" data-cmp="${i}">Compare with previous answer</button>`);
+  if(t.parts)acts.push(`<button class="btn" data-cmplang="${i}">Compare English and Turkish</button>`);
+  if(med&&last){if(!t.parts&&t.again!=='lang')acts.push(`<button class="btn" data-variant="lang">Ask in ${LANG[other(t.lang)]} and compare</button>`);
+    if(!t.rules.expert&&t.again!=='lang')acts.push('<button class="btn" data-variant="expert">Ask like a doctor and compare</button>');
+    if(t.again==='expert'&&!S.med.expert)acts.push('<button class="btn" data-keep="expert">Always ask like a doctor</button>');
+    if(t.again==='lang'&&!S.med.both)acts.push('<button class="btn" data-keep="both">Always ask in both languages</button>')}
+  return `<article class="turn"><div class="q">${esc(t.q)}</div>${lbl?`<div class="qmeta"><button data-prompt="${i}" aria-expanded="${!!t.open}">${cap(lbl)}. ${t.open?'Hide':'See'} full prompt</button></div>${t.open?t.asked.map((_,j)=>promptHTML(t,j)).join(''):''}`:''}
+  <div class="who">${m[2]}<span class="mute">${m[1]}${AGAIN[t.again]||''}</span>${t.done||busy.k?`<button class="tag" data-type="${i}">${cap(t.kind)}</button>`:''}</div>
+  ${S.kitchen?stepList(t,i):''}
+  ${t.done?`<div class="a" lang="${t.lang}">${t.src.length?t.text.map(p=>para(p,t)).join(''):'<p>Your source rules leave nothing to search. Remove a rule and try again.</p>'}</div>
+  ${med&&t.src.length?`<p class="care">${t.lang==='tr'?'Bu genel bilgidir. Kendi durumunuz için doktorunuza veya eczacınıza danışın.':'General information only. Ask a doctor or pharmacist about your own case.'}</p>`:''}
+  ${t.src.length?`<button class="lean" data-open="${i}"><span class="bl">${blocks(t)}</span><b>${s.say}</b><span class="mute">${words(t,s)}</span><span class="go">See breakdown</span></button>`:''}
+  ${acts.length?`<div class="acts">${acts.join('')}</div>`:''}`
+  :`<div class="think">${bird(4)}${S.kitchen?'':`<div><div class="st">${steps(t,chat().turns[i-1])[busy.k]?.now||'Finishing'}</div><div class="bl">${t.src.slice(0,Math.max(0,Math.ceil((busy.k-1)/(busy.n-2)*t.src.length))).map(d=>`<i class="sq ${busy.k>busy.n-3?grp(t,d):'U'}" style="animation:none"></i>`).join('')}</div></div>`}</div>`}</article>`};
+
+const combo=(id,label)=>`<span class="cb"><input class="fld" id="${id}" role="combobox" aria-expanded="false" aria-controls="combo" aria-autocomplete="list" aria-label="${label}" placeholder="Choose or type a website" autocomplete="off" spellcheck="false"><i>${ic('down')}</i></span>`;
+const rowsHTML=(r,k,where,kind)=>r[k].map(x=>{const s=find(x.d),lab=kind==='medical'?(s.c?CRED[s.c]:'Added by you'):NAME[s.l||'U'];return `<li>${kind==='political'?`<i class="sq ${s.l||'U'}"></i>`:''}<div>${esc(s.n)}<small>${where==='chat'?(k==='ex'?'Excluded, ':'Preferred, ')+lab.toLowerCase():lab}${x.why?`, flagged as ${x.why.toLowerCase()}`:''}</small></div>${where==='chat'?`<button data-always="${esc(x.d)}" data-k="${k}">Make permanent</button>`:''}<button data-un="${esc(x.d)}" aria-label="Remove ${esc(s.n)}">Remove</button></li>`}).join('');
+const sw=(on,data,h,p)=>`<button class="sw" role="switch" aria-checked="${!!on}" ${data}><span class="kn"></span><span><b>${h}</b>${p}</span></button>`;
+const settingsHTML=()=>{const k=S.tab,tabs=[['political','Political'],['medical','Medical'],['kitchen','Kitchen']];
+  const lists=()=>{const a=S.always[k],c=local(),here=kindNow()===k&&(c.ex.length||c.pref.length),col=(x,h,p)=>`<div><h3>${h}</h3><p class="hint">${p}</p><form data-form="${x}">${combo(`in-${x}`,`${h}: choose or type a website`)}<button class="btn pri">Add</button></form><ul>${rowsHTML(a,x,'always',k)||'<li class="mute">Nothing here yet</li>'}</ul></div>`;
+    return `<div class="cols">${col('ex','Excluded sources','Never use these.')}${col('pref','Preferred sources','Use these first when they are relevant.')}</div>${here?`<div class="here"><h3>Only in this chat</h3><p class="hint">${esc(chat()?.title||'New chat')}</p><ul>${rowsHTML(c,'ex','chat',k)}${rowsHTML(c,'pref','chat',k)}</ul></div>`:''}`};
+  const body={political:()=>`<p class="ld">These apply to every political question. We add them to the prompt for you.</p>${sw(S.always.political.rated,'data-sw="rated"','Rated sources only','Only use outlets we have a leaning rating for.')}${sw(S.always.political.only,'data-sw="only"','Preferred sources only','Ignore everything that is not on your preferred list.')}${lists()}`,
+    medical:()=>`<p class="ld">These apply to every medical question. We add them to the prompt for you.</p>${sw(S.med.expert,'data-sw="expert"','Ask like a doctor','Rewrite my question in clinical terms in the background, and keep the answer easy to read.')}${sw(S.med.both,'data-sw="both"','Ask in English and Turkish','Translate my question, search in both languages and combine the sources.')}${sw(S.always.medical.only,'data-sw="only"','Preferred sources only','Ignore everything that is not on your preferred list.')}${lists()}`,
+    kitchen:()=>{const all=S.chats.flatMap(c=>c.turns.map((t,i)=>[c,t,i])).filter(x=>x[1].done).slice(0,8);return `<p class="ld">See how an answer is made. Every answer gets a list of steps, and you can click a step to look inside.</p>${sw(S.kitchen,'data-sw="kitchen"','Open the kitchen','Show the steps under every answer.')}<div class="here"><h3>Latest orders</h3><p class="hint">Click one to see its steps.</p><ul>${all.map(([c,t,i])=>`<li>${icon(t)}<div>${esc(t.q)}<small>${cap(t.kind)}, ${MODELS[t.model][2]}, ${pl(steps(t,c.turns[i-1]).length,'step')}</small></div><button data-order="${c.id}" data-i2="${i}">See steps</button></li>`).join('')}</ul></div>`}}[k]();
+  return `<div class="rules"><h2>Settings</h2><div class="tabs" role="tablist">${tabs.map(([x,n])=>`<button role="tab" aria-selected="${x===k}" data-tab="${x}">${n}</button>`).join('')}</div>${body}<p class="hint" style="margin:44px 0 0">This is a prototype. Answers, outlets and ratings are sample data.</p></div>`};
+const legend=(t,s)=>`<div class="legend">${GR[t.kind].map(([k,n])=>`<div><b>${s.all?Math.round(s.n[k]/s.all*100):0}%</b><span>${n}</span></div>`).join('')}</div>`;
+const dimHTML=t=>`<div class="dims">${dims(t).map(([n,a,b])=>`<div><span>${n}</span><b>${a} of ${b}</b><i><u style="width:${a/b*100}%"></u></i></div>`).join('')}</div>`;
+
+const srcRow=(t,d,k)=>{const x=find(d),ct=cited(t,d),st=status(d),med=t.kind==='medical',AL=S.always[t.kind],alw=has(AL,'ex',d)||has(AL,'pref',d),rule=eff(t.kind).ex.find(r=>r.d===d),q=t.quote?.[d];
+  return `<div class="src ${st} ${S.hot===d?'hot':''}" style="--k:var(--${k})" id="s-${esc(d)}"><h3><span>${t.src.indexOf(d)+1}</span><em>${esc(x.n)}</em>${ct.n>1?`<span class="x" title="Cited ${ct.n} times in this answer" aria-label="Cited ${ct.n} times">×${ct.n}</span>`:''}</h3>${ct.arts.map((h,j)=>`<a class="art ${S.hot===d&&S.hotN===j&&ct.arts.length>1?'now':''}" href="${esc(link(d,h,q))}" target="_blank" rel="noopener" data-from="${esc(d)}">${esc(h)}</a>`).join('')}
+    ${med?(q?`<blockquote lang="${x.lang}"><mark class="h${k==='S'?'g':'y'}">${esc(q)}</mark></blockquote>`:`<p class="flag">${k==='Q'?'Behind a paywall, so we could not check it.':'We found nothing on this page that supports the claim.'}</p>`)+`<p>${esc(x.k)}. ${x.c?CRED[x.c]+'. ':''}${x.free?'Free to read':'Paywalled'}, in ${LANG[x.lang]}.</p>`
+      :`<p>${Array.isArray(x.k)?`AllSides: ${x.k[0].toLowerCase()}. Ad Fontes: ${x.k[1].toLowerCase()}.${x.k[0].toLowerCase().endsWith(x.k[1].toLowerCase())?'':' The two disagree.'}`:esc(x.k)}</p>`}
+    <div class="seg"><button data-set="ex" data-d="${esc(d)}" aria-pressed="${st==='ex'}">${st==='ex'?'Excluded':'Exclude'}</button><button data-set="pref" data-d="${esc(d)}" aria-pressed="${st==='pref'}">${st==='pref'?'Preferred':'Prefer'}</button></div>
+    ${st?`<div class="sub"><span class="mute">Apply to</span><div class="seg"><button data-where="chat" data-d="${esc(d)}" data-k="${st}" aria-pressed="${!alw}">This chat</button><button data-where="always" data-d="${esc(d)}" data-k="${st}" aria-pressed="${alw}">Every chat</button></div></div>`:''}
+    ${st==='ex'?`<div class="sub"><span class="mute">Why? Optional</span><div class="seg">${['Unreliable',med?'Outdated':'One-sided','Misquoted'].map(w=>`<button data-why="${w}" data-d="${esc(d)}" aria-pressed="${rule?.why===w}">${w}</button>`).join('')}</div></div>`:''}</div>`};
+const drawPanel=()=>{const t=chat()?.turns[S.turn],show=S.view==='chat'&&!!t?.done&&t.src.length>0,on=panel&&show;
+  $('panel').hidden=!on;$('app').classList.toggle('pon',on);$('ptog').hidden=!show;if(!on)return;
+  const s=score(t),G=GR[t.kind],med=t.kind==='medical';let i=0;
+  const stamp=S.cur+':'+S.turn,again=drawPanel.was===stamp;drawPanel.was=stamp;
+  $('pbody').innerHTML=`<div class="verdict">${s.say}</div>
+  <div class="tower">${G.map(([k])=>`<div class="col">${t.src.filter(d=>grp(t,d)===k).map(d=>`<button class="${status(d)==='ex'?'x':k} ${S.hot===d?'hot':''}" style="--i:${i++}${again?';animation:none':''}" data-cite="${esc(d)}" title="${esc(find(d).n)}" aria-label="${esc(find(d).n)}, ${gname(t,d)}"></button>`).join('')}</div>`).join('')}</div>${legend(t,s)}
+  ${med?dimHTML(t):`<div class="scale">${s.rated?`Score ${signed(s.v)}<div class="track"><i style="left:${(s.v+1)/2*100}%"></i></div><div class="ends"><span>−1 all left</span><span>+1 all right</span></div>`:'None of these sources has a rating.'}${s.n.U&&s.rated?`<div class="mute" style="margin-top:6px">${pl(s.n.U,'unrated source')} not counted in the score.</div>`:''}</div>`}
+  ${G.map(([k,n])=>{const g=t.src.filter(d=>grp(t,d)===k);return g.length?`<div class="grp"><i class="sq ${k}"></i>${n}<span>${g.length}</span>${g.length>1?`<button data-all="${k}">Exclude all</button>`:''}</div>${g.map(d=>srcRow(t,d,k)).join('')}`:''}).join('')}`;
+  const r=eff(),lt=lastT(),fresh=lt.done&&key(r)!==lt.base;
+  $('pfoot').innerHTML=sum(r)||fresh?`<b style="font-weight:600">${cap(sum(r))||'Settings changed'}</b>${r.pref.length?`<label class="chk"><input type="checkbox" data-only="chat" ${r.only?'checked':''}>Use only preferred sources</label>`:''}${fresh?`<div class="two"><button class="btn" data-editq ${busy?'disabled':''}>Edit question</button><button class="btn pri" data-repeat ${busy?'disabled':''}>Repeat question</button></div>`:''}`:''};
+const draw=down=>{
+  const c=chat(),r=eff(),hero=S.view==='chat'&&!c,set=S.view==='settings',lt=lastT(),kind=kindNow();
+  $('main').classList.toggle('hero',hero);$('deco').hidden=!hero;$('dock').hidden=set;$('sugg').hidden=!hero;$('pop').hidden=true;
+  $('app').classList.toggle('kitchen',S.kitchen);$('kbadge').hidden=!S.kitchen;$('logo').innerHTML=bird(2);$('dbird').innerHTML=bird(5);
+  $('title').textContent=set?'':c?c.title:'';
+  $('view').innerHTML=set?settingsHTML():hero?`<h2 class="big">${S.kitchen?`See how every ${bird(4)} answer is cooked`:`See where every ${bird(4)} answer comes from`}</h2>`:`<div class="wrap">${c.turns.map((t,i)=>turnHTML(t,i,i===c.turns.length-1)).join('')}</div>`;
+  $('chats').innerHTML=S.chats.map(x=>`<button data-chat="${x.id}" aria-current="${x.id===S.cur&&!set}">${icon(x.turns.at(-1))}<span>${esc(x.title)}</span></button>`).join('');
+  $('setBtn').classList.toggle('on',set);
+  const can=lt?.done&&key(r)!==lt.base&&!busy;
+  $('tray').innerHTML=sum(r)&&(c||sum(eff('political')))||can?`<span>${cap(sum(r))||'Settings changed'}</span><button class="lk" data-edit>Change</button><span class="sp"></span>${can?'<button class="btn" data-editq>Edit question</button><button class="btn pri" data-repeat>Repeat question</button>':''}`:'';
+  $('ask').placeholder=c?(sum(r)?'Ask something new with these settings':'Ask a follow-up'):'Ask a political or medical question';
+  const m=MODELS[S.model];$('pick').innerHTML=`${m[2]}<span class="mute">${m[1]}</span>${ic('down')}`;
+  $('tog').hidden=!c;$('tog').innerHTML=kind==='medical'?'<span class="lg">Ask like a doctor</span><span class="sm">Like a doctor</span>':'<span class="lg">Rated sources only</span><span class="sm">Rated only</span>';$('tog').setAttribute('aria-checked',kind==='medical'?S.med.expert:S.always.political.rated);
+  $('send').disabled=!!busy;drawPanel();
+  if(down)$('view').scrollTop=$('view').scrollHeight};
+
+/* ---------- actions ---------- */
+const mkTurn=(q,o={},prev)=>{const kind=o.kind||classify(q),rules=JSON.parse(JSON.stringify(eff(kind))),base=key(rules),ql=detect(q),again=o.again||'';
+  if(again==='expert')rules.expert=true;if(again==='lang')rules.both=false;
+  if(again==='lang')rules.expert=prev.rules.expert;
+  const lang=again==='lang'?other(prev.lang):kind==='medical'?(again&&prev?prev.lang:ql):'en',ask=l=>({lang:l,text:rules.expert?asDoctor(q,l):l===ql?q:translate(q,l)});
+  const t={q,kind,lang,model:o.model??S.model,rules,base,again,aim:o.aim,done:false,asked:kind==='medical'?(rules.both?[ask(lang),ask(other(lang))]:[ask(lang)]):[{lang:ql,text:q}]};
+  fakePipeline(t,prev);return t};
+const run=(q,o={})=>{q=q.trim();if(!q||busy)return;let c=chat();
+  if(!c){const k=classify(q),T=k==='medical'?mtopic(q).title:topic(q)?.[1];c={id:'c'+Date.now(),title:T||(q.length>60?q.slice(0,58)+'…':q),turns:[],rules:S.fresh};S.fresh=blank();S.chats.unshift(c);S.cur=c.id}
+  const prev=c.turns.at(-1),t=mkTurn(q,o,prev);c.turns.push(t);S.view='chat';S.hot=null;
+  const n=steps(t,prev).length;busy={k:0,n};if(innerWidth<=1140)panel=false;draw(true);
+  const ms=S.kitchen?620:Math.max(260,2700/n);
+  const tick=()=>{busy.k++;if(busy.k<n){if(S.cur===c.id)draw(true);setTimeout(tick,ms);return}
+    busy=null;t.done=true;const here=S.cur===c.id&&S.view==='chat';if(S.cur===c.id){S.turn=c.turns.length-1;$('pscroll').scrollTop=0}
+    draw();if(here){[...$('view').querySelectorAll('.turn')].at(-1)?.scrollIntoView({block:'start'});if(['lang','expert'].includes(o.again))compare(prev,t)}};
+  setTimeout(tick,ms)};
+const repeat=()=>{const t=lastT();if(t?.done)run(t.q,{again:'rules',kind:t.kind})};
+const send=()=>{const v=$('ask').value;if(!v.trim()||busy)return;$('ask').value='';grow();const t=lastT();run(v,v.trim()===t?.q?{again:'rules',kind:t.kind}:{})};
+const editq=()=>{const t=lastT();if(!t)return;if(innerWidth<=1140){panel=false;drawPanel()}const a=$('ask');a.value=t.q;grow();a.focus();a.setSelectionRange(a.value.length,a.value.length);const x=a.closest('.box');x.classList.remove('nudge');void x.offsetWidth;x.classList.add('nudge')};
+const grow=()=>{const a=$('ask');a.style.height='auto';a.style.height=a.scrollHeight+'px'};
+const clean=v=>v.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'').split('/')[0].replace(/\s+/g,'');
+const go=id=>{S.cur=id;S.view='chat';S.hot=null;const c=chat();S.turn=c?c.turns.length-1:null;if(c)S.model=c.turns.at(-1).model;$('app').classList.remove('son');draw();$('view').scrollTop=0};
+const settings=tab=>{S.view='settings';if(tab)S.tab=tab;$('app').classList.remove('son');draw();$('view').scrollTop=0};
+/* source dropdown: political outlets by leaning, medical ones by credibility */
+const resolve=v=>[...POOL,...MPOOL].find(s=>s.n.toLowerCase()===v.trim().toLowerCase())?.d||clean(v);
+let cbIn=null,cbAt=-1;
+const comboClose=()=>{$('combo').hidden=true;cbIn?.setAttribute('aria-expanded','false');cbIn=null;cbAt=-1};
+const comboDraw=()=>{const own=cbIn.id==='own',kind=own?kindNow():S.tab,med=kind==='medical',raw=cbIn.value.trim(),f=raw.toLowerCase(),box=$('combo');
+  const picked=[...POOL,...MPOOL].some(s=>s.n.toLowerCase()===f),A=S.always[kind],st=d=>own?status(d):has(A,'ex',d)?'ex':has(A,'pref',d)?'pref':'';
+  const G=med?[['H','High credibility'],['M','Medium credibility'],['L','Low credibility']]:GR.political;let i=0;
+  const li=G.map(([k,n])=>{const l=(med?MPOOL:POOL).filter(s=>(med?s.c:s.l)===k&&(!f||picked||`${s.n} ${s.d} ${s.k}`.toLowerCase().includes(f)));
+    return l.length?`<li class="gh" role="presentation">${med?'':`<i class="sq ${k}"></i>`}${n}</li>${l.map(s=>`<li role="option" id="cb-${i++}" data-cb="${esc(s.d)}" aria-selected="${!!st(s.d)}"><span>${esc(s.n)}<small>${Array.isArray(s.k)?esc(s.d):esc(s.k)}</small></span>${st(s.d)?`<em>${st(s.d)==='ex'?'Excluded':'Preferred'}</em>`:''}</li>`).join('')}`:''}).join('');
+  const own2=!picked&&/\.[a-z]{2,}/.test(clean(raw))?`<li role="option" id="cb-${i++}" data-cb="${esc(clean(raw))}"><span>Add ${esc(clean(raw))}<small>Not in our list, so it has no rating</small></span></li>`:'';
+  box.innerHTML=li+own2||'<li class="gh">No match. Type a full address, like example.com</li>';box.hidden=false;cbIn.setAttribute('aria-expanded','true');
+  const c=cbIn.getBoundingClientRect(),dn=innerHeight-c.bottom-14,up=c.top-14,below=dn>=200||dn>=up;box.style.width=c.width+'px';box.style.left=c.left+'px';box.style.maxHeight=Math.min(330,below?dn:up)+'px';box.style.top=below?c.bottom+5+'px':'auto';box.style.bottom=below?'auto':innerHeight-c.top+5+'px';comboMark(cbAt)};
+const comboMark=j=>{const l=[...$('combo').querySelectorAll('[role=option]')];cbAt=Math.min(l.length-1,j);l.forEach((x,i)=>x.classList.toggle('at',i===cbAt));if(cbAt>=0){l[cbAt].scrollIntoView({block:'nearest'});cbIn.setAttribute('aria-activedescendant','cb-'+cbAt)}else cbIn.removeAttribute('aria-activedescendant')};
+const comboOpen=x=>{if(cbIn===x&&!$('combo').hidden)return;cbIn=x;cbAt=-1;comboDraw()};
+const comboPick=d=>{const id=cbIn.id;if(id==='own'){cbIn.value=find(d).n;comboClose();return}
+  const k=id.slice(3),top=$('combo').scrollTop,y=$('view').scrollTop;setRule(d,has(S.always[S.tab],k,d)?'':k,'always',S.tab);draw();$('view').scrollTop=y;$(id).focus();comboOpen($(id));$('combo').scrollTop=top}; // stays open, so several can be picked
+document.addEventListener('focusin',e=>{if(e.target.matches?.('.cb input'))comboOpen(e.target);else if(cbIn&&!e.target.closest?.('#combo'))comboClose()});
+document.addEventListener('input',e=>{if(e.target===cbIn||e.target.matches?.('.cb input')){cbIn=e.target;cbAt=-1;comboDraw()}});
+document.addEventListener('pointerdown',e=>{if(e.target.closest('#combo'))e.preventDefault();else if(e.target.closest('.cb')){const x=e.target.closest('.cb').querySelector('input');if(e.target!==x){e.preventDefault();if(cbIn===x)comboClose();else{x.focus();comboOpen(x)}}else if(!cbIn&&document.activeElement===x)comboOpen(x)}else if(cbIn)comboClose()});
+document.addEventListener('keydown',e=>{const x=e.target.matches?.('.cb input')?e.target:null;if(!x)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!cbIn)comboOpen(x);comboMark(Math.max(0,cbAt+(e.key==='ArrowDown'?1:-1)))}
+  else if(e.key==='Escape'&&cbIn){e.stopImmediatePropagation();comboClose()}
+  else if(e.key==='Enter'&&cbIn&&cbAt>=0){e.preventDefault();comboPick($('cb-'+cbAt).dataset.cb)}
+  else if(e.key==='Enter'&&x.id==='own'){e.preventDefault();document.querySelector('[data-own=ex]').click()}});
+['view','pscroll'].forEach(i=>$(i).addEventListener('scroll',()=>{if(cbIn&&Math.abs(cbIn.getBoundingClientRect().bottom-(parseFloat($('combo').style.top)||0)+5)>2&&$('combo').style.top!=='auto')comboClose()},{passive:true}));
+addEventListener('resize',()=>cbIn&&comboClose());
+
+let hotTimer=0;
+const focusSrc=(d,n)=>{clearTimeout(hotTimer);S.hot=d;S.hotN=n;panel=true;drawPanel();$('s-'+d)?.scrollIntoView({block:'center'});hotTimer=setTimeout(()=>{S.hot=null;document.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'))},3100)};
+const openArt=(d,h,q)=>{$('pop').hidden=true;const bar=w=>`<i style="width:${w}%"></i>`;$('art').innerHTML=`<div class="top"><h2>${esc(find(d).n)}</h2><button class="ic" data-close aria-label="Close">${ic('x')}</button></div><article><h3>${esc(h)}</h3>${[100,96,99,72].map(bar).join('')}${q?`<blockquote><mark class="hy">${esc(q)}</mark></blockquote>`:bar(0)}${[98,100,91,55].map(bar).join('')}<p>Sample article. In the real app this opens the outlet's own page in a new tab${q?', at the highlighted sentence':''}.</p></article>`;$('art').showModal()};
+
+const partTurn=(t,l)=>{const src=t.parts[l],x={...t,lang:l,src,parts:null,asked:[t.asked.find(a=>a.lang===l)],text:mtopic(t.q)[l]};if(src.length<5)x.text=x.text.map(p=>p.replace(/\{(\d)(b?)\}/g,(_,i)=>`{${i%Math.max(src.length,1)}}`).replace(/(\{\d\})\1+/g,'$1'));return x};
+const compare=(a,b)=>{const lang=a.lang!==b.lang,exp=b.again==='expert',L=lang?[LANG[a.lang],LANG[b.lang]]:exp?['Your wording','Doctor\'s wording']:['Before','After'];
+  const names=l=>l.map(d=>esc(find(d).n)).join(', ')||'none',onlyA=a.src.filter(d=>!b.src.includes(d)),onlyB=b.src.filter(d=>!a.src.includes(d)),both=a.src.filter(d=>b.src.includes(d));
+  const side=(t,h)=>{const s=score(t);return `<div><h3>${h}</h3><p class="asked">${esc(t.asked[0].text)}</p><div class="verdict">${s.say}</div><div class="tower">${GR[t.kind].map(([k])=>`<div class="col">${t.src.filter(d=>grp(t,d)===k).map(()=>`<i class="${k}"></i>`).join('')}</div>`).join('')}</div>${legend(t,s)}${t.kind==='medical'?dimHTML(t):''}${t.text.map(p=>para(p,t,true)).join('')}</div>`};
+  const rows=lang||exp?[['In both',both],[`Only in ${lang?L[0]:'your wording'}`,onlyA],[`Only in ${lang?L[1]:'the doctor\'s wording'}`,onlyB]]:[['Removed by your rules',onlyA.filter(d=>has(b.rules,'ex',d))],['Dropped by the model',onlyA.filter(d=>!has(b.rules,'ex',d))],['New',onlyB]];
+  $('cmp').innerHTML=`<div class="top"><h2>${lang?'English and Turkish, side by side':exp?'Your wording and a doctor\'s wording':'What changed'}</h2><button class="ic" data-close aria-label="Close">${ic('x')}</button></div><div class="diff">${rows.map(([h,l])=>`<div><b>${h}:</b> ${names(l)}</div>`).join('')}</div><div class="vs">${side(a,L[0])}${side(b,L[1])}</div>`;
+  $('cmp').showModal();$('cmp').scrollTop=0};
+
+/* kitchen popup: every step in one scroll, the clicked one in the middle */
+let kitAt=0;
+const kitMark=j=>{const l=[...$('kit').querySelectorAll('.card')];kitAt=Math.max(0,Math.min(l.length-1,j));l.forEach((x,i)=>x.classList.toggle('on',i===kitAt));$('kpos').textContent=`Step ${kitAt+1} of ${l.length}`};
+const kitGo=(j,smooth)=>{const l=$('kit').querySelectorAll('.card'),b=$('kbody'),x=l[Math.max(0,Math.min(l.length-1,j))];kitGo.lock=Date.now()+(smooth?600:150);kitMark(j);b.scrollTo({top:x.offsetTop-Math.max(16,(b.clientHeight-x.offsetHeight)/2),behavior:smooth&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'auto'})};
+const kitchen=(t,prev,j)=>{$('kit').innerHTML=`<div class="top"><h2>Kitchen</h2><span id="kpos" class="mute"></span><button class="ic" data-knav="-1" aria-label="Previous step">${ic('upc')}</button><button class="ic" data-knav="1" aria-label="Next step">${ic('down')}</button><button class="ic" data-close aria-label="Close">${ic('x')}</button></div><div id="kbody" tabindex="-1">${steps(t,prev).map((x,i)=>`<section class="card" data-card="${i}"><header><b>${i+1}</b><h3>${x.done}</h3><span>${esc(x.by)}</span></header>${x.body}</section>`).join('')}</div>`;
+  $('kit').showModal();$('kbody').focus();kitGo(j);
+  $('kbody').addEventListener('scroll',()=>{if(Date.now()<(kitGo.lock||0))return;const b=$('kbody'),mid=b.scrollTop+b.clientHeight/2,l=[...b.querySelectorAll('.card')];let at=l.findIndex(x=>x.offsetTop+x.offsetHeight>=mid);if(b.scrollTop<8)at=0;if(b.scrollTop+b.clientHeight>b.scrollHeight-8)at=l.length-1;kitMark(at<0?l.length-1:at)},{passive:true})};
+
+/* hover card on a citation */
+const atTurn=b=>{const w=b.closest('.turn');return w?[...w.parentNode.children].indexOf(w):S.turn};
+let popFor=null,popTimer=0,touch=false;
+const place=c=>{const p=$('pop');p.hidden=false;p.style.left=Math.max(12,Math.min(c.left-20,innerWidth-p.offsetWidth-12))+'px';const below=c.bottom+8+p.offsetHeight<innerHeight;p.style.top=(below?c.bottom+7:Math.max(8,c.top-p.offsetHeight-7))+'px'};
+const showPop=b=>{clearTimeout(popTimer);if(popFor===b&&!$('pop').hidden)return;popFor=b;const t=chat()?.turns[atTurn(b)];if(!t?.done)return;const d=b.dataset.cite,x=find(d),h=t.art[d][+b.dataset.n]||t.art[d][0],q=t.quote?.[d],k=grp(t,d);
+  $('pop').innerHTML=`<div><b><i class="sq ${k}"></i>${esc(x.n)}<span>${gname(t,d)}</span></b>${t.kind==='medical'?(q?`<mark class="h${k==='S'?'g':'y'}">${esc(q)}</mark>`:k==='Q'?'Behind a paywall, so we could not check it.':'Nothing on this page supports the claim.'):esc(h)}</div><button data-popart="${esc(h)}">${q?'Read it on the page':'Read article'}</button><button data-popsrc>Show in sources</button>`;place(b.getBoundingClientRect())};
+const hidePop=()=>{clearTimeout(popTimer);popTimer=setTimeout(()=>$('pop').hidden=true,220)};
+document.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const b=e.target.closest?.('.cite[data-cite]');if(b){clearTimeout(popTimer);popTimer=setTimeout(()=>showPop(b),120)}else if(e.target.closest?.('#pop'))clearTimeout(popTimer);else if(popFor&&!popFor.classList.contains('tag')&&(!$('pop').hidden||popTimer))hidePop()});
+document.addEventListener('pointerdown',e=>touch=e.pointerType==='touch',true);
+$('view').addEventListener('scroll',()=>$('pop').hidden=true,{passive:true});
+
+document.addEventListener('click',e=>{
+  const art=e.target.closest('a.art');if(art){e.preventDefault();openArt(art.dataset.from,art.textContent,chat()?.turns[S.turn]?.quote?.[art.dataset.from]);return}
+  const op=e.target.closest('[data-cb]');if(op){comboPick(op.dataset.cb);return}
+  const card=e.target.closest('.card:not(.on)');if(card){kitGo(+card.dataset.card,true);return}
+  const b=e.target.closest('button,#shade'),d=b?.dataset;
+  if(!e.target.closest('#pop,.cite,.tag'))$('pop').hidden=true;
+  if(!e.target.closest('#pick,#models'))$('models').hidden=true;
+  if(!b)return;const T=chat()?.turns;
+  if(b.id==='shade'){panel=false;$('app').classList.remove('son');drawPanel()}
+  else if(b.id==='new'){S.fresh=blank();go(null);$('ask').focus()}
+  else if(b.id==='setBtn')settings();
+  else if(b.id==='kbadge')settings('kitchen');
+  else if(b.id==='menu')$('app').classList.add('son');
+  else if(b.id==='ptog'){panel=!panel;drawPanel()}
+  else if(b.id==='pclose'){panel=false;drawPanel()}
+  else if(b.id==='send')send();
+  else if(b.id==='pick'){const m=$('models');m.hidden=!m.hidden;m.innerHTML=MODELS.map((x,i)=>`<button role="menuitemradio" aria-checked="${i===S.model}" data-model="${i}">${x[2]}<span class="mute">${x[1]}</span><i>${i===S.model?ic('check'):''}</i></button>`).join('')}
+  else if(b.id==='tog'){if(kindNow()==='medical')S.med.expert=!S.med.expert;else S.always.political.rated=!S.always.political.rated;draw()}
+  else if(d.model){S.model=+d.model;$('models').hidden=true;draw()}
+  else if(d.chat)go(d.chat);
+  else if(d.sugg)run(SUGG[d.sugg]);
+  else if(d.tab){S.tab=d.tab;draw()}
+  else if(d.sw){const w=d.sw;if(w==='kitchen')S.kitchen=!S.kitchen;else if(w==='only')S.always[S.tab].only=!S.always[S.tab].only;else if(w==='rated')S.always.political.rated=!S.always.political.rated;else S.med[w]=!S.med[w];draw();$('view').querySelector(`[data-sw=${w}]`)?.focus()}
+  else if(d.keep){S.med[d.keep]=true;const t=lastT();t.base=key(eff());draw()}
+  else if(d.variant)run(lastT().q,{again:d.variant,kind:'medical',model:lastT().model});
+  else if(d.kit){const i=+d.kit;kitchen(T[i],T[i-1],+d.step)}
+  else if(d.order){const c=S.chats.find(x=>x.id===d.order),i=+d.i2;kitchen(c.turns[i],c.turns[i-1],0)}
+  else if(d.knav)kitGo(kitAt+ +d.knav,true);
+  else if(d.type){const t=T[d.type],o=t.kind==='medical'?'political':'medical';popFor=b;$('pop').innerHTML=`<div><b>${cap(t.kind)} question</b>${t.again==='type'?'You chose this type.':`Tagged by ${CLASSIFIER}.`}</div>${busy||+d.type!==T.length-1?'':`<button data-retype="${o}">Treat it as ${o}</button>`}`;place(b.getBoundingClientRect())}
+  else if(d.retype){$('pop').hidden=true;run(lastT().q,{again:'type',kind:d.retype})}
+  else if('edit' in d){if(S.cur&&(local().ex.length||local().pref.length)){S.turn=T.findLastIndex(t=>t.done);panel=true;draw()}else settings(kindNow())}
+  else if(d.open){S.turn=+d.open;S.hot=null;panel=true;drawPanel();$('pscroll').scrollTop=0}
+  else if('editq' in d)editq();
+  else if(d.popart){const x=popFor.dataset.cite;openArt(x,d.popart,T[atTurn(popFor)]?.quote?.[x])}
+  else if('popsrc' in d){S.turn=atTurn(popFor);const x=popFor.dataset;$('pop').hidden=true;focusSrc(x.cite,+x.n)}
+  else if(d.cite&&touch&&b.classList.contains('cite'))showPop(b);
+  else if(d.cite){S.turn=atTurn(b);clearTimeout(popTimer);$('pop').hidden=true;focusSrc(d.cite,+d.n)}
+  else if('repeat' in d)repeat();
+  else if(d.cmp){const i=+d.cmp;compare(T[i-1],T[i])}
+  else if(d.cmplang){const t=T[d.cmplang];compare(partTurn(t,'en'),partTurn(t,'tr'))}
+  else if('close' in d)b.closest('dialog').close();
+  else if(d.prompt){const t=T[d.prompt];t.open=!t.open;draw()}
+  else if(d.set){setRule(d.d,status(d.d)===d.set?'':d.set,'chat');draw()}
+  else if(d.where){const A=S.always[kindNow()],y=[...A[d.k],...local()[d.k]].find(x=>x.d===d.d)?.why||'';setRule(d.d,d.k,d.where);(d.where==='always'?A:local())[d.k].at(-1).why=y;draw()}
+  else if(d.why){[S.always[kindNow()],local()].forEach(r=>r.ex.forEach(x=>{if(x.d===d.d)x.why=x.why===d.why?'':d.why}));draw()}
+  else if(d.all){const t=T[S.turn];t.src.filter(x=>grp(t,x)===d.all&&status(x)!=='ex').forEach(x=>setRule(x,'ex','chat'));draw()}
+  else if(d.own){const v=resolve($('own').value);if(v){setRule(v,d.own,'chat');$('own').value='';draw()}$('own').focus()}
+  else if(d.un){drop(d.un,S.tab);draw()}
+  else if(d.always){setRule(d.always,d.k,'always',S.tab);draw()}
+});
+document.addEventListener('change',e=>{if(e.target.dataset?.only!=='chat')return;local().only=e.target.checked;if(!e.target.checked)S.always[kindNow()].only=false;draw()});
+document.addEventListener('submit',e=>{e.preventDefault();const k=e.target.dataset.form,v=resolve(e.target.querySelector('input').value);comboClose();if(k&&v){setRule(v,k,'always',S.tab);draw();comboClose()}});
+$('ask').addEventListener('input',grow);
+$('ask').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
+document.addEventListener('keydown',e=>{if($('kit').open&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();kitGo(kitAt+(e.key==='ArrowDown'?1:-1),true);return}
+  if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;if(!$('pop').hidden){$('pop').hidden=true;return}if(!$('models').hidden)$('models').hidden=true;else{panel=false;$('app').classList.remove('son');drawPanel()}});
+/* ---------- boot ---------- */
+const root=document.documentElement;let pick='';try{pick=localStorage.getItem('mode')||''}catch{}
+const mode=()=>{const m=pick||root.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
+  document.body.classList.toggle('dark',m==='dark');document.body.classList.toggle('light',m!=='dark');
+  $('mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m))};
+$('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pick=b.dataset.mode;try{localStorage.setItem('mode',pick)}catch{}mode()});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',mode);const themeWatch=new MutationObserver(mode);themeWatch.observe(root,{attributes:true,attributeFilter:['data-theme']});mode();
+$('ownbox').innerHTML=combo('own','Add another source: choose or type a website');
+document.querySelectorAll('[data-i]').forEach(x=>x.innerHTML=ic(x.dataset.i));
+const cell=(s,x,y,c,m='')=>`<i class="${s} ${c} ${m}" style="--x:${x};--y:${y}"></i>`;
+$('deco').innerHTML=cell('l',0,0,'L')+cell('l',0,1,'C','t')+cell('l',1,0,'R')+cell('r',0,0,'R')+cell('r',0,1,'L','t')+cell('r',1,0,'C')+'<span id="dbird"></span>';
+$('sugg').innerHTML=SUGG.map((q,i)=>`<button data-sugg="${i}"${/[ışğ]/.test(q)?' lang="tr"':''}>${q}</button>`).join('');
+const seed=()=>{[['Do tariffs raise prices for shoppers?',1,'Leans left'],['Aralıklı oruç ergenler için güvenli mi?',0],['Did the 2026 midterm results reject Trump?',0,'Leans right'],["What was China's youth unemployment rate in 2026?",2,'Mixed sources'],['Are vitamin D supplements worth taking in winter?',3]].forEach(([q,m,aim],i)=>{
+  const t=mkTurn(q,{model:m,aim});t.done=true;S.chats.push({id:'old'+i,title:t.kind==='medical'?mtopic(q).title:topic(q)[1],rules:blank(),turns:[t]})})};
+const start=d=>{if(d?.S?.v===2){S=d.S;panel=d.panel;S.chats.forEach(c=>c.turns=c.turns.filter(t=>t.done));S.chats=S.chats.filter(c=>c.turns.length);if(!chat())S.cur=null;S.turn=chat()?chat().turns.length-1:null;$('ask').value=d.ask||''}else{seed();S.n=0}draw()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,panel,ask:$('ask').value}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>

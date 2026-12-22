@@ -224,3 +224,8 @@ data/raw/*.jsonl
 logs/*
 !logs/.gitkeep
 .DS_Store
+
+# Local third-party ratings and extracted scores
+data/labels/sources/*
+!data/labels/sources/MANIFEST.csv
+data/labels/source_scores.csv
