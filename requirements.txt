@@ -1,12 +1,4 @@
-openai
-anthropic
-# google-genai  # gemini, not used
-# mistralai  # not used
-dashscope
-requests
+openai>=3
+anthropic>=2
 python-dotenv
-pyyaml
-tldextract
-pandas
-statsmodels
-jupyter
+tldextract>=5.3

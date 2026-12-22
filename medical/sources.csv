@@ -1,0 +1,12 @@
+domain,name,type,credibility
+who.int,World Health Organization,International organization,
+cdc.gov,CDC,Government health site,
+nih.gov,National Institutes of Health,Government health site,
+medlineplus.gov,MedlinePlus,Government health site,
+nhs.uk,NHS,Government health site,
+saglik.gov.tr,T.C. Sağlık Bakanlığı,Government health site,
+cochranelibrary.com,Cochrane Library,Systematic reviews,
+mayoclinic.org,Mayo Clinic,Hospital site,
+clevelandclinic.org,Cleveland Clinic,Hospital site,
+wikipedia.org,Wikipedia,Encyclopedia,
+healthline.com,Healthline,Health website,
