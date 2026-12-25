@@ -212,6 +212,8 @@ mark{color:inherit;padding:1px 3px;border-radius:3px;box-decoration-break:clone;
 .tag{margin-left:auto;font-size:14px;font-weight:500;min-height:30px;padding:0 10px;background:var(--up);border-radius:6px}.tag:hover{background:var(--hov)}
 .a .care,.turn .care{font-size:14px;color:var(--mute)}
 blockquote{margin:7px 0 6px;font-size:15px;line-height:1.55}
+.obj{margin-top:10px;padding:10px 12px;background:var(--up);border-radius:7px;font-size:14px;line-height:1.45}.obj b{font-weight:600}.obj .fld{height:40px;font-size:14px;margin:6px 0 8px;background:var(--bg);border-radius:7px}.obj p{margin:3px 0}.obj .lk{text-decoration:underline;text-underline-offset:3px;min-height:36px;font-size:14px}
+.ob{padding:12px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.45}.ob small{display:block;font-size:13px;color:var(--mute)}.ob form{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.ob form .fld{flex:1;min-width:180px;border-radius:7px}.ob select.fld{flex:0 0 auto;width:auto;min-width:0;color:inherit}
 .src .flag{color:var(--ink);font-weight:500;margin:5px 0 3px}
 .dims{padding:16px 20px 18px;border-bottom:1px solid var(--line);display:grid;gap:12px}.dims div{display:grid;grid-template-columns:1fr auto;font-size:15px;gap:4px}.dims b{font-weight:500}.dims i{grid-column:1/-1;height:8px;background:var(--up)}.dims u{display:block;height:100%;background:var(--ink)}
 .vs .dims{padding:0 0 16px;border:0}.vs .asked{color:var(--mute);margin:4px 0 14px;min-height:3em}
@@ -343,6 +345,7 @@ const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,
 const rulesBlank=()=>({ex:[],pref:[],only:false});
 let C=null; // from /api/config
 let S={v:1,chats:[],cur:null,view:'chat',tab:'political',model:'claude',set:{},kitchen:false};
+let OB=[]; // objections, from /api/objections
 let fresh=rulesBlank(),busy=null,panel=false,at=null,hot=null,hotPage=0; // at = index of the turn shown in the sidebar
 const NAMES={};
 const SUGG=['What is the latest news on US tariffs?','What did the US Supreme Court decide this month?','Do I need antibiotics for a cold?','Alkol aldıktan sonra parasetamol içebilir miyim?'];
@@ -350,15 +353,19 @@ const save=()=>{try{localStorage.setItem('magpie',JSON.stringify({...S,view:'cha
 const chat=()=>S.chats.find(c=>c.id===S.cur),lastT=()=>chat()?.turns.at(-1),local=()=>chat()?.rules||fresh;
 const kindNow=()=>lastT()?.kind||'political',K=k=>C.kinds[k],other=k=>Object.keys(C.kinds).find(x=>x!==k);
 const model=id=>C.models.find(m=>m.id===id)||{name:id,provider:''};
-const nameOf=d=>NAMES[d]||d,has=(r,k,d)=>r[k].some(x=>x.d===d);
+const kin=d=>Object.values(C.kinds).flatMap(k=>k.sources).find(s=>s.id===d)?.same||[d],isRule=(x,d)=>x.d===d||kin(d).includes(x.d); // bbc.com and bbc.co.uk are one outlet
+const nameOf=d=>NAMES[d]||d,has=(r,k,d)=>r[k].some(x=>isRule(x,d));
 const knows=(d,k)=>K(k).sources.some(s=>s.id===d),fits=(d,k)=>knows(d,k)||!knows(d,other(k));
-const eff=(k=kindNow())=>{const a=S.set[k],L=local(),c={ex:L.ex.filter(x=>fits(x.d,k)),pref:L.pref.filter(x=>fits(x.d,k))}; // a rule in this chat wins over an "every chat" rule
+const eff=(k=kindNow())=>{const a=S.set[k],L=local(),c={ex:[...L.ex],pref:L.pref.filter(x=>x.k===k||fits(x.d,k))}; // a rule in this chat wins over an "every chat" rule, and an excluded source stays excluded for every type
   return{ex:[...c.ex,...a.ex.filter(x=>!has(c,'ex',x.d)&&!has(c,'pref',x.d))],pref:[...c.pref,...a.pref.filter(x=>!has(c,'pref',x.d)&&!has(c,'ex',x.d))],only:a.only||L.only,on:{...a.on}}};
-const options=(r,extra={})=>({exclude:r.ex.map(x=>x.d),prefer:r.pref.map(x=>x.d),only_preferred:r.only&&r.pref.length>0,...r.on,...extra});
+const options=(r,extra={})=>({exclude:[...new Set(r.ex.flatMap(x=>kin(x.d)))],prefer:r.pref.map(x=>x.d),only_preferred:r.only&&r.pref.length>0,...r.on,...extra});
 const key=r=>JSON.stringify([r.ex.map(x=>x.d).sort(),r.pref.map(x=>x.d).sort(),r.only&&r.pref.length>0,Object.keys(r.on).filter(k=>r.on[k]).sort()]);
 const status=d=>{const r=eff();return has(r,'ex',d)?'ex':has(r,'pref',d)?'pref':''};
-const drop=(d,k)=>[S.set[k],local()].forEach(r=>{r.ex=r.ex.filter(x=>x.d!==d);r.pref=r.pref.filter(x=>x.d!==d)});
-const setRule=(d,list,where,k=kindNow())=>{drop(d,k);if(list)(where==='always'?S.set[k]:local())[list].push({d,why:''})};
+const drop=(d,k)=>[S.set[k],local()].forEach(r=>{r.ex=r.ex.filter(x=>!isRule(x,d));r.pref=r.pref.filter(x=>!isRule(x,d))});
+const setRule=(d,list,where,k=kindNow())=>{drop(d,k);if(list)(where==='always'?S.set[k]:local())[list].push({d,why:'',k})};
+const postOb=async body=>{try{const r=await fetch('/api/objections',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j=await r.json();if(r.ok)OB=j;else alertBar(j.error);return r.ok}catch{alertBar('Could not save this. Is python app.py still running?');return false}};
+const slim=a=>({text:a.text,sources:a.sources.map(s=>({id:s.id,name:s.name,group:s.group}))}),verdictOf=o=>o.decisions.at(-1);
+const sameSrc=(o,d)=>o.source===d||kin(d).includes(o.source);
 const pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`,cap=s=>s?s[0].toUpperCase()+s.slice(1):'';
 const sum=(r,k)=>[r.ex.length?`${pl(r.ex.length,'source')} excluded`:'',r.pref.length?(r.only?`only ${pl(r.pref.length,'preferred source')}`:`${r.pref.length} preferred`):'',...K(k).settings.filter(s=>r.on[s.id]).map(s=>s.title.toLowerCase())].filter(Boolean).join(', ');
 
@@ -420,25 +427,35 @@ const rowsHTML=(r,list,where,k)=>r[list].map(x=>`<li>${srcDot(x.d,k)}<div>${esc(
 const srcDot=(d,k)=>{const s=K(k).sources.find(x=>x.id===d),g=s&&K(k).groups.find(g=>g.id===s.group);return g?sq(g.color):''};
 const combo=(id,label)=>`<span class="cb"><input class="fld" id="${id}" role="combobox" aria-expanded="false" aria-controls="combo" aria-autocomplete="list" aria-label="${label}" placeholder="Choose or type a website" autocomplete="off" spellcheck="false"><i>${ic('down')}</i></span>`;
 const sw=(on,data,h,p)=>`<button class="sw" role="switch" aria-checked="${!!on}" ${data}><span class="kn"></span><span><b>${esc(h)}</b>${esc(p)}</span></button>`;
-const settingsHTML=()=>{const k=S.tab,tabs=[...Object.keys(C.kinds),'kitchen'];
+const objectionsTab=()=>{const by={};OB.forEach(o=>(by[o.kind+o.outlet]??=[]).push(o));const l=Object.values(by).sort((a,b)=>b.length-a.length),w=OB.filter(o=>verdictOf(o).decision==='waiting').length;
+  return `<p class="ld">Every objection gets a decision and a reason. Rules settle what our data can settle, and a person decides the rest. In this project that person is on our own team, so the review is not independent.</p>${OB.length?`<p class="hint">${pl(OB.length,'objection')}, ${w} waiting for a person</p>`:'<p class="mute">Nothing here yet. Exclude a source under an answer, choose a reason and send your objection.</p>'}
+  ${l.map(g=>{const c={};g.forEach(o=>c[o.reason]=(c[o.reason]||0)+1);return `<div class="here"><h3>${esc(g[0].name)}</h3><p class="hint">${cap(g[0].kind)}. ${pl(g.length,'objection')}: ${esc(Object.entries(c).map(([r,n])=>`${r.toLowerCase()} ${n}`).join(', '))}</p>${g.map(o=>`<div class="ob"><b>${esc(o.question)}</b><small>${esc(model(o.model).name)}, ${esc(new Date(o.time).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}))}. ${esc(o.reason)}${o.note?`: “${esc(o.note)}”`:''}</small>${o.decisions.length>1?`<small>First: ${esc(C.decisions[o.decisions.at(-2).decision].toLowerCase())}. ${esc(o.decisions.at(-2).why)}</small>`:''}${decisionHTML(o)}<small>${esc(outcomeOf(o))}</small>
+    <form data-decide="${o.id}"><select class="fld" required aria-label="Decision"><option value="">Decision</option>${Object.entries(C.decisions).filter(x=>x[0]!=='waiting').map(([i,n])=>`<option value="${i}">${esc(n)}</option>`).join('')}</select><input class="fld" required maxlength="500" aria-label="Reason for the decision" placeholder="${verdictOf(o).decision==='waiting'?'Decide as the team: why?':'Change the decision: why?'}"><button class="btn">Save</button><button type="button" class="btn" data-obdel="${o.id}">Delete</button></form></div>`).join('')}</div>`}).join('')}`};
+const settingsHTML=()=>{const k=S.tab,tabs=[...Object.keys(C.kinds),'objections','kitchen'];
   const kindTab=()=>{const a=S.set[k],c=local(),here=kindNow()===k&&(c.ex.length||c.pref.length),col=(x,h,p)=>`<div><h3>${h}</h3><p class="hint">${p}</p><form data-form="${x}">${combo(`in-${x}`,`${h}: choose or type a website`)}<button class="btn pri">Add</button></form><ul>${rowsHTML(a,x,'always',k)||'<li class="mute">Nothing here yet</li>'}</ul></div>`;
     return `<p class="ld">These apply to every ${k} question. We add them to the prompt for you.</p>${K(k).settings.map(s=>sw(a.on[s.id],`data-sw="${s.id}"`,s.title,s.text)).join('')}${sw(a.only,'data-sw="only"','Preferred sources only','Ignore everything that is not on your preferred list.')}
     <div class="cols">${col('ex','Excluded sources','Never use these.')}${col('pref','Preferred sources','Use these first when they are relevant.')}</div>${here?`<div class="here"><h3>Only in this chat</h3><p class="hint">${esc(chat()?.title||'New chat')}</p><ul>${rowsHTML(c,'ex','chat',k)}${rowsHTML(c,'pref','chat',k)}</ul></div>`:''}`};
   const kitchenTab=()=>{const all=S.chats.flatMap(c=>c.turns.map((t,i)=>[c,t,i])).filter(x=>x[1].done&&x[1].steps.length).slice(0,10);
     return `<p class="ld">See how an answer is made. Every answer gets a list of steps, and you can click a step to look inside.</p>${sw(S.kitchen,'data-sw="kitchen"','Open the kitchen','Show the steps above every answer.')}<div class="here"><h3>Latest orders</h3><p class="hint">${all.length?'Click one to see its steps.':'Ask something first.'}</p><ul>${all.map(([c,t,i])=>`<li>${icon(t)}<div>${esc(t.q)}<small>${cap(t.kind)}, ${esc(model(t.model).name)}, ${pl(t.steps.length,'step')}</small></div><button data-order="${c.id}" data-i2="${i}">See steps</button></li>`).join('')}</ul></div>`};
-  return `<div class="rules"><h2>Settings</h2><div class="tabs" role="tablist">${tabs.map(x=>`<button role="tab" aria-selected="${x===k}" data-tab="${x}">${cap(x)}</button>`).join('')}</div>${k==='kitchen'?kitchenTab():kindTab()}</div>`};
+  return `<div class="rules"><h2>Settings</h2><div class="tabs" role="tablist">${tabs.map(x=>`<button role="tab" aria-selected="${x===k}" data-tab="${x}">${cap(x)}</button>`).join('')}</div>${k==='kitchen'?kitchenTab():k==='objections'?objectionsTab():kindTab()}</div>`};
 const tower=(a,btn)=>{let i=0;return `<div class="tower" style="--n:${a.groups.length}">${a.groups.map(g=>`<div class="col">${a.sources.map((s,j)=>s.group!==g.id?'':btn?`<button class="${status(s.id)==='ex'?'x':''} ${hot===j?'hot':''}" style="background-color:var(--${g.color});--i:${i++}${btn==='still'?';animation:none':''}" data-cite="${j}" data-page="0" title="${esc(s.name)}" aria-label="${esc(s.name)}, ${esc(g.label)}"></button>`:`<i style="background:var(--${g.color})"></i>`).join('')}</div>`).join('')}</div>
   <div class="legend" style="--n:${a.groups.length}">${a.groups.map(g=>`<div><b>${a.sources.length?Math.round(a.sources.filter(s=>s.group===g.id).length/a.sources.length*100):0}%</b><span>${esc(g.label)}</span></div>`).join('')}</div>`};
 const scoreHTML=a=>{const s=a.score;return s?`<div class="scale">${esc(s.text)}<div class="track"><i style="left:${(s.value-s.low)/(s.high-s.low)*100}%"></i></div><div class="ends"><span>${esc(s.low_label)}</span><span>${esc(s.high_label)}</span></div>${s.note?`<div class="mute" style="margin-top:6px">${esc(s.note)}</div>`:''}</div>`:''};
 const barsHTML=a=>a.bars?.length?`<div class="dims">${a.bars.map(b=>`<div><span>${esc(b.label)}</span><b>${b.value} of ${b.total}</b><i><u style="width:${b.total?b.value/b.total*100:0}%"></u></i></div>`).join('')}</div>`:'';
 const cut=(s,n=240)=>s.length>n?s.slice(0,n).replace(/\s+\S*$/,'')+'…':s;
-const srcRow=(t,s,j)=>{const a=t.answer,g=G(a,s.group),st=status(s.id),A=S.set[t.kind],alw=has(A,'ex',s.id)||has(A,'pref',s.id),rule=eff(t.kind).ex.find(r=>r.d===s.id),d=esc(s.id);
+const outcomeOf=o=>o.after?`${o.after.gone?'Asked again: the new answer does not use it.':'Asked again, but it is still there.'}${o.after.new.length?` New sources: ${o.after.new.join(', ')}.`:''}`:'Not asked again yet.';
+const decisionHTML=o=>{const v=verdictOf(o);return `<p><b>${esc(C.decisions[v.decision])}.</b> ${esc(v.why)} <span class="mute">${v.by==='person'?'Decided by a person on our team.':'Decided by our rules.'}</span></p>`};
+const objHTML=(t,s,rule)=>{const mine=OB.find(o=>o.kind===t.kind&&o.question===t.q&&sameSrc(o,s.id)),d=esc(s.id);
+  const others=OB.filter(o=>o!==mine&&o.kind===t.kind&&sameSrc(o,s.id)&&['accepted','partly'].includes(verdictOf(o).decision)),n=[...new Set(others.map(o=>o.reason.toLowerCase()))];
+  return `${others.length?`<p class="flag">Objected to before as ${esc(n.join(', '))} (${others.length} accepted or partly accepted).</p>`:''}${mine?`<div class="obj"><p>Your objection: ${esc(mine.reason.toLowerCase())}</p>${decisionHTML(mine)}<p class="mute">${esc(outcomeOf(mine))}${verdictOf(mine).decision==='rejected'?' You can still leave it out of your own answers.':''}</p><button class="lk" data-obdel="${mine.id}">Withdraw</button></div>`
+  :rule?.why&&status(s.id)==='ex'&&K(t.kind).flag_reasons.includes(rule.why)?`<div class="obj"><p>Want a decision on this? Our team reviews objections and tells you why.</p><input class="fld" id="ob-${d}" maxlength="500" aria-label="Explain your objection (optional)" placeholder="Explain it (optional)"><button class="btn" data-object="${d}">Send objection</button><p class="mute">Saves your question, this answer and your reason on this computer.</p></div>`:''}`};
+const srcRow=(t,s,j)=>{const a=t.answer,g=G(a,s.group),st=status(s.id),A=S.set[t.kind],alw=has(A,'ex',s.id)||has(A,'pref',s.id),rule=eff(t.kind).ex.find(r=>isRule(r,s.id)),d=esc(s.id);
   return `<div class="src ${st} ${hot===j?'hot':''}" style="--k:var(--${g.color})" id="s-${j}"><h3><span>${j+1}</span><em>${esc(s.name)}</em>${s.cited>1?`<span class="x" title="Cited ${s.cited} times in this answer" aria-label="Cited ${s.cited} times">×${s.cited}</span>`:''}</h3>
     ${s.pages.map((p,n)=>`<a class="art ${hot===j&&hotPage===n&&s.pages.length>1?'now':''}" href="${esc(safe(p.link||p.url))}" target="_blank" rel="noopener noreferrer">${esc(cut(p.title,120))}</a>${p.quote?`<blockquote><mark class="${QH(g)}">${esc(cut(p.quote))}</mark></blockquote>`:''}`).join('')}
     ${s.flag?`<p class="flag">${esc(s.flag)}</p>`:''}<p>${esc(s.about)}</p>
     <div class="seg"><button data-set="ex" data-d="${d}" aria-pressed="${st==='ex'}">${st==='ex'?'Excluded':'Exclude'}</button><button data-set="pref" data-d="${d}" aria-pressed="${st==='pref'}">${st==='pref'?'Preferred':'Prefer'}</button></div>
     ${st?`<div class="sub"><span class="mute">Apply to</span><div class="seg"><button data-where="chat" data-d="${d}" data-k="${st}" aria-pressed="${!alw}">This chat</button><button data-where="always" data-d="${d}" data-k="${st}" aria-pressed="${alw}">Every chat</button></div></div>`:''}
-    ${st==='ex'?`<div class="sub"><span class="mute">Why? Optional</span><div class="seg">${K(t.kind).flag_reasons.map(w=>`<button data-why="${esc(w)}" data-d="${d}" aria-pressed="${rule?.why===w}">${esc(w)}</button>`).join('')}</div></div>`:''}</div>`};
+    ${st==='ex'?`<div class="sub"><span class="mute">Why? Optional</span><div class="seg">${K(t.kind).flag_reasons.map(w=>`<button data-why="${esc(w)}" data-d="${d}" aria-pressed="${rule?.why===w}">${esc(w)}</button>`).join('')}</div></div>`:''}${objHTML(t,s,rule)}</div>`};
 let panelWas='';
 const drawPanel=()=>{const t=chat()?.turns[at],a=t?.answer,show=S.view==='chat'&&!!a?.sources.length,on=panel&&show;
   $('panel').hidden=!on;$('app').classList.toggle('pon',on);$('ptog').hidden=!show;if(!on)return;
@@ -491,6 +508,7 @@ const run=async(q,o={})=>{q=q.trim();if(!q||busy)return;
     if(!t.answer&&!t.error)t.error='The connection closed before the answer was finished. Please try again.'}
   catch(e){t.error=e.name==='AbortError'?'Stopped.':'Could not reach the app. Is python app.py still running?'}
   clearInterval(busy.timer);busy=null;t.done=true;t.kind=t.kind||'political';t.base=base[t.kind];t.opts=opts[t.kind];t.meta=[metas[t.kind],o.said].filter(Boolean).join(', ');
+  if(t.answer&&OB.some(x=>x.kind===t.kind&&x.question===q&&t.opts.exclude.includes(x.source)))await postOb({action:'outcome',kind:t.kind,question:q,model:t.model,exclude:t.opts.exclude,answer:slim(t.answer)});
   const here=S.cur===c.id&&S.view==='chat';if(S.cur===c.id&&t.answer){at=c.turns.length-1;$('pscroll').scrollTop=0}draw();
   if(here){[...$('view').querySelectorAll('.turn')].at(-1)?.scrollIntoView({block:'start'});if(o.popup&&t.answer&&prev?.answer)compare(prev,t,t.labels)}};
 const repeat=()=>{const t=lastT();if(t?.done)run(t.q,{again:true,compare:true})};
@@ -536,7 +554,7 @@ const compareView=(a,b,L,rows)=>{const side=(x,h)=>`<div><h3>${esc(h)}</h3><p cl
   $('cmp').innerHTML=`<div class="top"><h2>${esc(L[0])} and ${esc(L[1][0].toLowerCase()+L[1].slice(1)==='after'?'after':L[1])}</h2><button class="ic" data-close aria-label="Close">${ic('x')}</button></div><div class="diff">${rows.map(([h,l])=>`<div><b>${esc(h)}:</b> ${l.map(s=>esc(s.name)).join(', ')||'none'}</div>`).join('')}</div><div class="vs">${side(a,L[0])}${side(b,L[1])}</div>`;$('cmp').showModal();$('cmp').scrollTop=0};
 const compareAnswers=(a,b,L,rules)=>{const in_=(x,s)=>x.sources.some(y=>y.id===s.id),onlyA=a.sources.filter(s=>!in_(b,s)),onlyB=b.sources.filter(s=>!in_(a,s)),both=a.sources.filter(s=>in_(b,s));
   compareView(a,b,L,rules?[['Removed by your rules',onlyA.filter(s=>rules.includes(s.id))],['Dropped by the model',onlyA.filter(s=>!rules.includes(s.id))],['New',onlyB]]:[['In both',both],[`Only in “${L[0]}”`,onlyA],[`Only in “${L[1]}”`,onlyB]])};
-const compare=(a,b,labels)=>{const lang=a.answer.language!==b.answer.language;compareAnswers(a.answer,b.answer,lang?[C.languages[a.answer.language],C.languages[b.answer.language]]:labels||['Before','After'],lang||labels?null:(b.opts?.exclude||[]))};
+const compare=(a,b,labels)=>{const out=(b.opts?.exclude||[]).flatMap(kin);const lang=a.answer.language!==b.answer.language;compareAnswers(a.answer,b.answer,lang?[C.languages[a.answer.language],C.languages[b.answer.language]]:labels||['Before','After'],lang||labels?null:out)};
 
 /* kitchen popup: every step in one scroll, the clicked one in the middle */
 let kitAt=0,kitLock=0;
@@ -601,15 +619,17 @@ document.addEventListener('click',e=>{
   else if('close' in d)b.closest('dialog').close();
   else if(d.prompt){const t=T[d.prompt];t.open=!t.open;draw()}
   else if(d.set){setRule(d.d,status(d.d)===d.set?'':d.set,'chat');draw()}
-  else if(d.where){const A=S.set[k],y=[...A[d.k],...local()[d.k]].find(x=>x.d===d.d)?.why||'';setRule(d.d,d.k,d.where);(d.where==='always'?A:local())[d.k].at(-1).why=y;draw()}
-  else if(d.why){[S.set[k],local()].forEach(r=>r.ex.forEach(x=>{if(x.d===d.d)x.why=x.why===d.why?'':d.why}));draw()}
+  else if(d.where){const A=S.set[k],y=[...A[d.k],...local()[d.k]].find(x=>isRule(x,d.d))?.why||'';setRule(d.d,d.k,d.where);(d.where==='always'?A:local())[d.k].at(-1).why=y;draw()}
+  else if(d.why){[S.set[k],local()].forEach(r=>r.ex.forEach(x=>{if(isRule(x,d.d))x.why=x.why===d.why?'':d.why}));draw()}
+  else if(d.object){const t=T[at],r=eff(t.kind).ex.find(x=>isRule(x,d.object));b.disabled=true;postOb({action:'add',kind:t.kind,question:t.q,model:t.model,source:d.object,reason:r?.why,note:$('ob-'+d.object).value,answer:slim(t.answer)}).then(()=>draw())}
+  else if(d.obdel)postOb({action:'remove',id:d.obdel}).then(()=>draw());
   else if(d.all){T[at].answer.sources.filter(s=>s.group===d.all&&status(s.id)!=='ex').forEach(s=>setRule(s.id,'ex','chat'));draw()}
   else if(d.own){const v=resolve($('own').value);if(v){setRule(v,d.own,'chat');$('own').value='';draw()}$('own').focus()}
   else if(d.un){drop(d.un,S.tab);draw()}
   else if(d.always){setRule(d.always,d.k,'always',S.tab);draw()}
 });
 document.addEventListener('change',e=>{if(e.target.dataset?.only!=='chat')return;local().only=e.target.checked;if(!e.target.checked)S.set[kindNow()].only=false;draw()});
-document.addEventListener('submit',e=>{e.preventDefault();const l=e.target.dataset.form,v=resolve(e.target.querySelector('input').value);comboClose();if(l&&v){setRule(v,l,'always',S.tab);draw()}});
+document.addEventListener('submit',e=>{e.preventDefault();const id=e.target.dataset.decide;if(id){const [x,y]=e.target.elements;postOb({action:'decide',id,decision:x.value,why:y.value}).then(ok=>ok&&draw());return}const l=e.target.dataset.form,v=resolve(e.target.querySelector('input').value);comboClose();if(l&&v){setRule(v,l,'always',S.tab);draw()}});
 $('ask').addEventListener('input',grow);
 $('ask').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!busy)send()}});
 document.addEventListener('keydown',e=>{if($('kit').open&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();kitGo(kitAt+(e.key==='ArrowDown'?1:-1),true);return}
@@ -627,6 +647,7 @@ $('deco').innerHTML=tile('l',0,0,'blue')+tile('l',0,1,'yellow','t')+tile('l',1,0
 $('sugg').innerHTML=SUGG.map((q,i)=>`<button data-sugg="${i}">${q}</button>`).join('');
 (async()=>{
   try{C=await(await fetch('/api/config')).json()}catch{$('view').innerHTML='<p class="wrap">Start the app with <code>python app.py</code>, then open the address it prints.</p>';$('dock').hidden=true;$('sugg').hidden=true;return}
+  try{OB=await(await fetch('/api/objections')).json()}catch{}
   try{const d=JSON.parse(localStorage.getItem('magpie'));if(d?.v===1)S={...S,...d}}catch{}
   Object.keys(C.kinds).forEach(k=>{S.set[k]={ex:[],pref:[],only:false,on:{},...S.set[k]};K(k).sources.forEach(s=>NAMES[s.id]=s.name)});
   S.chats.forEach(c=>c.turns.forEach(t=>t.answer?.sources.forEach(s=>NAMES[s.id]=s.name)));

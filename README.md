@@ -32,10 +32,12 @@ ui/            the screen (one file, no build step)
 llm/           shared by both parts
   models.py      ask() one of the four models, quick() for small jobs
   citations.py   turns links in an answer into numbered sources
+  rules.py       makes an answer follow the excluded and preferred sources
   small_jobs.py  question type (political or medical) and translation
   show.py        what a pipeline can send to the screen
 political/     pipeline.py + outlets.csv, the leaning database
 medical/       pipeline.py + sources.csv, the starter
+objections.py  saves objections to a source, and reviews them
 tests/         quick checks that call no model: python -m unittest
 ```
 
@@ -54,16 +56,38 @@ the two pipeline files, so you can change them without touching `ui/`.
 
 ## Source rules
 
-Users can exclude or prefer sources, or allow only rated ones. A rule is applied up to three times:
+Users can exclude or prefer sources, or allow only rated ones. `llm/rules.py` makes both parts follow this:
 
-1. It is written into the prompt.
-2. GPT and Claude also get it as a filter on the search itself. Qwen and DeepSeek have no such filter here.
-3. The answer is checked. If Qwen or DeepSeek broke a rule in a political question, we ask once more. Any citation
-   that still breaks a rule is removed, and the answer says so.
+1. The rule is written into the prompt. GPT and Claude also get it as a filter on the search itself.
+2. The answer is checked. If a ruled-out source came back, the model sees the parts that relied on it
+   and is asked once more.
+3. If it is still there, the small model looks for the same fact in another source, for up to 6 claims.
+   It gets a neutral question, not the claim.
+
+The answer never shows a ruled-out source. What relied on it is rewritten from the other source, or replaced by a
+short remark that it could not be confirmed. The kitchen shows what was replaced and why.
+
+Excluding one address of an outlet in `political/outlets.csv` excludes all of them (bbc.com and bbc.co.uk).
+
+## Objections
+
+Excluding a source works at once and needs no reason. A user who also picks a reason can send it as an objection:
+
+1. It is saved with the question, the answer and the reason in `data/objections.json`. Git ignores this file.
+2. `review()` in the political or medical `pipeline.py` accepts, partly accepts or rejects it, with a reason, if our
+   data can settle it. For example, "one-sided" is rejected for an outlet rated center, and only partly accepted if
+   the outlet was the only one from its side.
+3. Everything else waits for a person. Settings > Objections groups all objections by source. There a person decides,
+   or overrules the rules, and has to write why.
+
+The user sees the decision next to the source, and whether the new answer still uses it. An accepted objection is
+also shown when the same source appears under another question. A rejected one does not undo the user's own exclusion.
+
+The review is simulated. The person is one of us, so it is not independent.
 
 ## Good to know
 
-- Chats are saved in your browser only.
+- Chats are saved in your browser only. Objections are saved in `data/` on your computer.
 - The server listens on your own computer only. Do not put it online: anyone could spend your API credit.
 - The kitchen (Settings > Kitchen) shows every step behind an answer. It is the best place to look when
   something seems off.

@@ -2,6 +2,7 @@ domain,name,type,country,leaning,rated_by,allsides,allsides_score,adfontes_score
 abcnews.com,ABC News,News,US,left,AllSides,lean left,-1.58,-2.53
 go.com,ABC News,News,US,left,AllSides,lean left,-1.58,-2.53
 apnews.com,Associated Press,News,US,left,AllSides,lean left,-2.93,-2.64
+ap.org,Associated Press,News,US,left,AllSides,lean left,-2.93,-2.64
 axios.com,Axios,News,US,left,AllSides,lean left,-1.7,-3.33
 bloomberg.com,Bloomberg,News,US,center,AllSides,center,-0.87,-2.78
 cbsnews.com,CBS News,News,US,left,AllSides,lean left,-1.69,-2.54
@@ -15,6 +16,7 @@ pbs.org,PBS,News,US,left,AllSides,lean left,-2.94,-4.16
 politico.com,Politico,News,US,left,AllSides,lean left,-1.21,-5.52
 thehill.com,The Hill,News,US,center,AllSides,center,-0.95,-1.6
 nytimes.com,The New York Times,News,US,left,AllSides,lean left,-2.44,-7.81
+nyt.net,The New York Times,News,US,left,AllSides,lean left,-2.44,-7.81
 wsj.com,The Wall Street Journal,News,US,center,AllSides,center,0.33,4.23
 washingtonpost.com,The Washington Post,News,US,left,AllSides,lean left,-1.9,-6.95
 time.com,Time,News,US,left,AllSides,lean left,-2.3,-7.45
@@ -54,6 +56,7 @@ marianne.net,Marianne,News,FR,left,FrIdéo,,,
 mediapart.fr,Mediapart,News,FR,left,FrIdéo,,,
 ouest-france.fr,Ouest-France,News,FR,center,FrIdéo,,,
 reuters.com,Reuters,News,GB,center,AllSides,center,-0.78,-1.38
+reutersconnect.com,Reuters,News,GB,center,AllSides,center,-0.78,-1.38
 rfi.fr,RFI,Public broadcaster,FR,center,FrIdéo,,,
 slate.fr,Slate.fr,News,FR,left,FrIdéo,,,
 lci.fr,TF1 INFO,News,FR,right,FrIdéo,,,

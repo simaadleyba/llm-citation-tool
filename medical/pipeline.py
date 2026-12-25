@@ -9,9 +9,9 @@ import csv
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from llm import show
-from llm.citations import number_citations, quote_link
-from llm.models import MODELS, ask, quick, small_model
+from llm import rules, show
+from llm.citations import quote_link
+from llm.models import MODELS, quick, small_model
 from llm.small_jobs import LANGUAGES, translate
 
 GROUPS = [{"id": "supported", "label": "Supported", "color": "green"},
@@ -73,6 +73,28 @@ def name_of(domain):
     return SOURCES.get(domain, {}).get("name") or domain
 
 
+def same_outlet(domain):
+    """Every address of this source. We list only one for each so far."""
+    return [domain]
+
+
+def review(domain, reason, sources):
+    """The first step of the review of an objection (see objections.py). Returns (decision, why).
+
+    Uses credibility(), so it decides more by itself once that is filled in.
+    """
+    level, name = credibility(domain), name_of(domain)
+    if reason != "Unreliable":
+        return "waiting", "Someone has to look at the page to judge this."
+    if level == "high":
+        return "rejected", f"{name} has a high credibility rating in our database."
+    if level == "medium":
+        return "partly", f"{name} has a medium credibility rating in our database."
+    if level == "low":
+        return "accepted", f"{name} has a low credibility rating in our database."
+    return "waiting", f"We have no credibility rating for {name}, so a person has to judge this."
+
+
 def as_doctor(question, language):
     return quick("Rewrite this health question the way a doctor would phrase it for a literature search. "
                  f"One question, in {LANGUAGES[language]}, with precise clinical terms, and nothing the user did "
@@ -112,8 +134,11 @@ def run(question, model, options):
     yield show.working(f"Asking {name}" + (" in both languages" if len(prompts) > 1 else ""))
     history, exclude = options.get("history", []), options.get("exclude", [])
     allow = options.get("prefer") if options.get("only_preferred") else None
+    keep = lambda d: d not in exclude and (not allow or d in allow)
+    ask = lambda l: rules.finish(rules.ask_with_rules(model, questions[l], prompts[l], history, keep, name_of,
+                                                      allow=allow, block=exclude, language=l))
     with ThreadPoolExecutor() as pool:
-        waiting = {l: pool.submit(ask, model, show.prompt_text(p), history, allow, exclude) for l, p in prompts.items()}
+        waiting = {l: pool.submit(ask, l) for l in prompts}
         replies = {l: w.result() for l, w in waiting.items()}
     yield show.step(f"Asked {name}{' twice' if len(replies) > 1 else ''}", "with web search", name, [
         show.items(r["searches"] or ["The model did not share its searches"],
@@ -122,8 +147,7 @@ def run(question, model, options):
     # 4. the sources and your checks
     answers = {}
     for l, reply in replies.items():
-        keep = lambda d: d not in exclude and (not allow or d in allow)
-        text, sources = number_citations(reply, keep)
+        text, sources = reply["text"], reply["sources"]
         for s in sources:
             level = credibility(s["id"])
             results = []
@@ -148,8 +172,17 @@ def run(question, model, options):
             [s["name"], s["pages"][0]["quote"] or "–", {"text": colors[s["group"]]["label"], "color": colors[s["group"]]["color"]}]
             for s in everything])])
 
+    if exclude or allow:
+        for l, reply in replies.items():
+            broken = reply["tries"][-1]
+            rows = [[f"Do not use {name_of(d)}", "It came back, so we removed it" if d in broken else "Not used"] for d in exclude]
+            if allow:
+                extra = [d for d in broken if d not in exclude]
+                rows.append(["Only preferred sources", f"Removed {', '.join(extra)}" if extra else "Followed"])
+            yield rules.report(reply, rows)
+
     # 5. the answer
-    results = {l: finished(t, s, l, prompts[l], options) for l, (t, s) in answers.items()}
+    results = {l: finished(t, s, l, prompts[l], rules.note(replies[l])) for l, (t, s) in answers.items()}
     also = None
     if len(results) > 1:
         also = {"label": LANGUAGES[language], "other_label": LANGUAGES[other],
@@ -166,7 +199,7 @@ def build_prompt(asked, original, language, options):
                        "Medical questions", "yellow")]
     names = lambda domains: ", ".join(f"{name_of(d)} ({d})" if name_of(d) != d else d for d in domains)
     if options.get("exclude"):
-        lines.append(show.line(f"Do not use these sources: {names(options['exclude'])}.", "Your excluded sources", "red"))
+        lines.append(show.line(rules.exclude_line(names(options["exclude"])), "Your excluded sources", "red"))
     if options.get("prefer"):
         start = "Only search and cite these sources" if options.get("only_preferred") else "Prefer these sources where they are relevant"
         lines.append(show.line(f"{start}: {names(options['prefer'])}.", "Your preferred sources", "green"))
@@ -181,7 +214,7 @@ def worst(groups):
     return "unchecked"
 
 
-def finished(text, sources, language, prompt, options):
+def finished(text, sources, language, prompt, removed=""):
     count = {g["id"]: sum(s["group"] == g["id"] for s in sources) for g in GROUPS}
     checked = len(sources) - count["unchecked"]
     share = (count["supported"] + count["partly"] / 2) / checked if checked else 0
@@ -199,5 +232,6 @@ def finished(text, sources, language, prompt, options):
             {"label": f"Free and in {LANGUAGES[language]}", "value": sum(readable), "total": len(sources)}]
     note = ("Bu genel bilgidir. Kendi durumunuz için doktorunuza veya eczacınıza danışın." if language == "tr"
             else "General information only. Ask a doctor or pharmacist about your own case.")
+    note = f"{removed} {note}".strip()
     return {"text": text, "sources": sources, "groups": GROUPS, "verdict": verdict, "group": group, "note": note,
             "prompts": [{"label": "", "lines": prompt}], "bars": bars if checked else [], "language": language}

@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 
+import objections
 from llm import show
 from llm.models import MODELS, ready, small_model
 from llm.small_jobs import LANGUAGES, classify
@@ -30,7 +31,7 @@ def config():
     """Everything the screen needs to draw the menus and settings."""
     return {"models": [{"id": k, "name": m["name"], "provider": m["provider"], "ready": ready(k)}
                        for k, m in MODELS.items()],
-            "languages": LANGUAGES,
+            "languages": LANGUAGES, "decisions": objections.DECISIONS,
             "kinds": {kind: {"settings": p.SETTINGS, "actions": p.ACTIONS, "groups": p.GROUPS,
                              "flag_reasons": p.FLAG_REASONS, "sources": p.known_sources()}
                       for kind, p in PIPELINES.items()}}
@@ -64,18 +65,24 @@ class Handler(BaseHTTPRequestHandler):
             self.send(200, "text/html; charset=utf-8", (ROOT / "ui" / "index.html").read_bytes())
         elif path == "/api/config":
             self.send(200, "application/json", json.dumps(config()).encode())
+        elif path == "/api/objections" and self.is_local():
+            self.send(200, "application/json", json.dumps(objections.load()).encode())
         else:
             self.send(404, "text/plain", b"Not found")
 
+    def is_local(self):
+        return self.headers.get("Host", "").split(":")[0] in ("localhost", "127.0.0.1")
+
     def do_POST(self):
         # Only our own page may ask: other websites must not be able to spend your credit.
-        host = self.headers.get("Host", "")
         origin = self.headers.get("Origin")
-        if self.path != "/api/ask" or host.split(":")[0] not in ("localhost", "127.0.0.1") \
-                or (origin and urlsplit(origin).netloc != host) \
+        if self.path not in ("/api/ask", "/api/objections") or not self.is_local() \
+                or (origin and urlsplit(origin).netloc != self.headers.get("Host")) \
                 or "application/json" not in self.headers.get("Content-Type", ""):
             return self.send(403, "text/plain", b"Not allowed")
         request = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+        if self.path == "/api/objections":
+            return self.objection(request)
         self.send_response(200)
         self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
@@ -89,6 +96,15 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as error:  # show it in the chat instead of failing silently
             traceback.print_exc()
             self.wfile.write(json.dumps({"error": explain(error)}).encode() + b"\n")
+
+    def objection(self, request):
+        try:
+            status, body = 200, objections.handle(request, PIPELINES)
+        except ValueError as error:
+            status, body = 400, {"error": str(error)}
+        except (KeyError, TypeError):
+            status, body = 400, {"error": "This objection is incomplete."}
+        self.send(status, "application/json", json.dumps(body).encode())
 
     def send(self, status, kind, body):
         self.send_response(status)

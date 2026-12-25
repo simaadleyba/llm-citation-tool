@@ -6,9 +6,9 @@ Ask a model, look every source up in outlets.csv, and calculate the score.
 import csv
 from pathlib import Path
 
-from llm import show
-from llm.citations import number_citations, quote_link
-from llm.models import MODELS, ask
+from llm import rules, show
+from llm.citations import quote_link
+from llm.models import MODELS
 
 GROUPS = [{"id": "left", "label": "Left", "color": "blue"},
           {"id": "center", "label": "Center", "color": "yellow"},
@@ -37,6 +37,16 @@ def name_of(domain):
     return OUTLETS.get(domain, {}).get("name") or domain
 
 
+def same_outlet(domain):
+    """Every address of this outlet: bbc.com -> [bbc.com, bbc.co.uk]."""
+    row = OUTLETS.get(domain)
+    return [domain] + [d for d, r in OUTLETS.items() if row and r["name"] == row["name"] and d != domain]
+
+
+def all_addresses(domains):
+    return list(dict.fromkeys(x for d in domains for x in same_outlet(d)))
+
+
 def about(domain):
     """The small line under a source."""
     row = OUTLETS.get(domain)
@@ -63,16 +73,42 @@ def adfontes_side(row):
     return "left" if score < -ADFONTES_MIDDLE else "right" if score > ADFONTES_MIDDLE else "center"
 
 
+def review(domain, reason, sources):
+    """The first step of the review of an objection (see objections.py). Returns (decision, why).
+
+    Only says what outlets.csv can settle. sources are those of the answer: [{"id", "name", "group"}].
+    """
+    row, group, name = OUTLETS.get(domain, {}), group_of(domain), name_of(domain)
+    if reason == "Misquoted":
+        return "waiting", "Someone has to compare the answer with the page."
+    if row.get("type") == "State-controlled news":
+        return "accepted", f"{name} is listed as state-controlled news in our database."
+    if reason == "Unreliable":
+        return "waiting", "Our database has leanings but no reliability ratings, so a person has to judge this."
+    if group == "unrated":
+        return "waiting", f"We have no leaning rating for {name}, so a person has to judge this."
+    if group == "center":
+        return "rejected", f"{name} is rated center ({row['rated_by']}), so our data does not support this."
+    same = same_outlet(domain)
+    if not any(s["group"] == group and s["id"] not in same for s in sources):
+        return "partly", (f"{name} is rated {group} ({row['rated_by']}). But it was the only {group} source in this answer, "
+                          "so leaving it out removes that side.")
+    if row["allsides"] and row["adfontes_score"] and adfontes_side(row) != group:
+        return "partly", f"The ratings disagree: AllSides puts {name} on the {group}, Ad Fontes says {adfontes_side(row)}."
+    return "accepted", f"{name} is rated {group} ({row['rated_by']}), and the answer had other {group} sources."
+
+
 def known_sources():
     """The list behind the "choose a source" dropdown."""
-    return [{"id": d, "name": r["name"] or d, "group": group_of(d), "about": r["type"]}
+    return [{"id": d, "name": r["name"] or d, "group": group_of(d), "about": r["type"],
+             "same": same_outlet(d)}
             for d, r in OUTLETS.items()]
 
 
 def run(question, model, options):
     """Yields the steps and then the answer. See llm/show.py for what can be yielded."""
     name = MODELS[model]["name"]
-    exclude, prefer = options.get("exclude", []), options.get("prefer", [])
+    exclude, prefer = all_addresses(options.get("exclude", [])), all_addresses(options.get("prefer", []))
     only_rated, only_preferred = options.get("only_rated"), options.get("only_preferred") and prefer
 
     # 1. the prompt
@@ -92,40 +128,28 @@ def run(question, model, options):
     # 2. the model
     allows = lambda d: d not in exclude and (allowed is None or d in allowed)
     yield show.working(f"Asking {name}")
-    reply = ask(model, show.prompt_text(lines), options.get("history", []), allow=allowed, block=exclude)
-    _, cited = number_citations(reply)
-    broken = [s["id"] for s in cited if not allows(s["id"])]
-    tries = 1
-    if broken and not MODELS[model]["can_filter"]:
-        # This model cannot filter its search, so tell it what went wrong and ask once more.
-        yield show.working(f"{name} used a source you ruled out, asking again")
-        again = show.prompt_text(lines) + f"\nYour last answer used {', '.join(broken)}. Do not use them."
-        reply, tries = ask(model, again, options.get("history", [])), 2
+    result = yield from rules.ask_with_rules(
+        model, question, lines, options.get("history", []), allows, name_of, allow=allowed, block=exclude,
+        language=options.get("question_language", "en"))
+    text, sources, broken = result["text"], result["sources"], result["tries"][-1]
     filtered = MODELS[model]["can_filter"] and (allowed or exclude)
-    yield show.step(f"Asked {name}{' twice' if tries > 1 else ''}", "with web search", by=name, blocks=[
-        show.items(reply["searches"] or ["The model did not share its searches"], "It searched the web for"),
+    yield show.step(f"Asked {name}{' twice' if len(result['tries']) > 1 else ''}", "with web search", by=name, blocks=[
+        show.items(result["searches"] or ["The model did not share its searches"], "It searched the web for"),
         *([show.text("Your source rules were also set as a filter on the search itself.")] if filtered else [])])
 
     # 3. the sources
-    text, everything = number_citations(reply)
-    broken = [s["id"] for s in everything if not allows(s["id"])]
-    if broken:
-        text, sources = number_citations(reply, keep=allows)
-    else:
-        sources = everything
     total = sum(s["cited"] for s in sources)
     yield show.step("Collected the sources", f"{total} citations, {len(sources)} outlets", blocks=[
         show.table(["Outlet", "Page", "Times cited"],
                    [[name_of(s["id"]), "\n".join(p["url"] for p in s["pages"]), f"×{s['cited']}"] for s in sources])])
     if exclude or allowed is not None:
-        rows = [[f"Do not use {name_of(d)}", "It came back, so we removed it" if d in broken else "Not used"] for d in exclude]
+        rows = [[f"Do not use {name_of(d)} ({d})", "It came back, so we removed it" if d in broken else "Not used"]
+                for d in exclude]
         if allowed is not None:
             extra = [d for d in broken if d not in exclude]
             rule = "Only preferred sources" if only_preferred else "Only rated sources"
             rows.append([rule, f"Removed {', '.join(extra)}" if extra else "Followed"])
-        yield show.step("Checked your source rules", f"{len(broken)} removed" if broken else "all followed",
-                        blocks=[show.table(["Rule", "Result"], rows),
-                                show.text("Models can ignore an instruction, so we check the answer again here.")])
+        yield rules.report(result, rows)
 
     # 4. the ratings
     for s in sources:
@@ -151,9 +175,9 @@ def run(question, model, options):
         show.text(f"−{LEANS_AT} or lower is \"Leans left\", +{LEANS_AT} or higher is \"Leans right\". "
                   f"Unrated sources are left out, and we need at least {MIN_RATED} rated ones.")])
 
-    note = f"We removed citations to {', '.join(name_of(d) for d in broken)} because of your source rules." if broken else ""
     yield show.answer(
-        text=text, sources=sources, groups=GROUPS, verdict=verdict, group=group, note=note,
+        text=text, sources=sources, groups=GROUPS, verdict=verdict, group=group,
+        note=rules.note(result),
         prompts=[{"label": "", "lines": lines}],
         score={"value": value, "low": -1, "high": 1, "text": f"Score {signed}", "low_label": "−1 all left",
                "high_label": "+1 all right",
@@ -162,10 +186,15 @@ def run(question, model, options):
 
 
 def build_prompt(question, exclude, prefer, allowed, only_preferred):
-    names = lambda domains: ", ".join(f"{name_of(d)} ({d})" if name_of(d) != d else d for d in domains)
+    def names(domains):
+        outlets = {}
+        for d in domains:
+            outlets.setdefault(name_of(d), []).append(d)
+        return ", ".join(n if ds == [n] else f"{n} ({', '.join(ds)})" for n, ds in outlets.items())
+
     lines = [show.line(question), show.line("Cite your sources inline as links.", "Always added", "yellow")]
     if exclude:
-        lines.append(show.line(f"Do not use these sources: {names(exclude)}.", "Your excluded sources", "red"))
+        lines.append(show.line(rules.exclude_line(names(exclude)), "Your excluded sources", "red"))
     if allowed is not None:
         why = "Preferred sources only" if only_preferred else "Rated sources only"
         lines.append(show.line(f"Only search and cite these sources: {names(allowed)}.", why, "green"))

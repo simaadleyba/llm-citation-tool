@@ -1,10 +1,15 @@
 """Quick checks without calling any model:  python -m unittest"""
 
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import app
+import objections
+from llm import rules
 from llm.citations import number_citations, quote_link, to_domain
+from medical import pipeline as medical
 from political import pipeline as political
 
 
@@ -12,9 +17,14 @@ def reply(text, citations=()):
     return {"text": text, "searches": ["a search"], "citations": list(citations), "titles": {}}
 
 
-def run(pipeline, text, options, model="deepseek", second=None):
-    """Runs a pipeline with a made-up model answer. second is what it says when asked again."""
-    with patch(f"{pipeline.__name__}.ask", side_effect=[reply(text), reply(second or text)]) as ask:
+def run(pipeline, text, options, model="deepseek", second=None, found="NOT FOUND", verdict="same", edit=""):
+    """Runs a pipeline with a made-up model answer. second is what it says when asked again, found is what
+    the search for the same fact returns, verdict is how the small model compares the two, and edit is its
+    new version of the sentence ("" is unusable, so the plain replacement is used)."""
+    answers = [reply(text), reply(second or text)]
+    small = lambda prompt: verdict if prompt.startswith("Does source B") else edit if prompt.startswith("Edit") else "When was it?"
+    with patch("llm.rules.ask", side_effect=lambda *a, **k: answers.pop(0) if answers else reply(found)) as ask, \
+            patch("llm.rules.quick", side_effect=small), patch("llm.rules.small_model", return_value="deepseek"):
         events = list(pipeline.run("A question?", model, options))
     return events[-1]["answer"], ask
 
@@ -56,9 +66,9 @@ class Political(unittest.TestCase):
     def test_a_broken_rule_is_asked_again_then_removed(self):
         text = "[a b](https://cnn.com/1) and [c d](https://gao.gov/1) and [e f](https://apnews.com/1)"
         answer, ask = run(political, text, {"only_rated": True, "exclude": ["cnn.com"]})
-        self.assertEqual(ask.call_count, 2)
+        self.assertGreaterEqual(ask.call_count, 2)
         self.assertEqual([s["id"] for s in answer["sources"]], ["apnews.com"])
-        self.assertIn("removed", answer["note"])
+        self.assertIn("left them out", answer["note"])
 
     def test_a_good_second_answer_is_used(self):
         answer, _ = run(political, "[a b](https://gao.gov/1)", {"only_rated": True}, second="[a b](https://apnews.com/1)")
@@ -68,6 +78,179 @@ class Political(unittest.TestCase):
     def test_nothing_left_to_search(self):
         with self.assertRaises(ValueError):
             run(political, "", {"only_preferred": True, "prefer": ["cnn.com"], "exclude": ["cnn.com"]})
+
+
+CNN = "The vote was on 5 May, [CNN reported](https://cnn.com/1). It passed, [AP says](https://apnews.com/1)."
+
+
+class SourceRules(unittest.TestCase):
+    """What happens when a model keeps using a source the user excluded."""
+
+    def test_every_model_and_both_parts_are_asked_again(self):
+        for pipeline in (political, medical):
+            for model in ("gpt", "claude", "qwen", "deepseek"):
+                with self.subTest(pipeline=pipeline.__name__, model=model):
+                    answer, ask = run(pipeline, CNN, {"exclude": ["cnn.com"]}, model, second="Fine [a b](https://apnews.com/1).")
+                    self.assertEqual(ask.call_count, 2)
+                    self.assertNotIn("left them out", answer["note"])
+
+    def test_the_second_try_sees_its_answer_and_the_sentence(self):
+        _, ask = run(political, CNN, {"exclude": ["cnn.com"]})
+        _, prompt, history = ask.call_args_list[1].args
+        self.assertEqual(history[-1]["answer"], CNN)
+        self.assertIn('- "The vote was on 5 May, CNN reported."', prompt)
+        self.assertNotIn("It passed", prompt)
+        self.assertIn("The reader never saw your first answer", prompt)
+        self.assertIn("Do not use, cite or mention these sources: CNN (cnn.com).", prompt)
+
+    def test_a_rule_that_is_followed_costs_one_call(self):
+        _, ask = run(political, "Fine [a b](https://apnews.com/1).", {"exclude": ["cnn.com"]})
+        self.assertEqual(ask.call_count, 1)
+
+    def test_only_the_other_source_is_shown(self):
+        for verdict in ("same", "partly", "different"):
+            with self.subTest(verdict):
+                answer, _ = run(political, CNN, {"exclude": ["cnn.com"]}, found="On 7 May [Reuters](https://reuters.com/9).", verdict=verdict)
+                self.assertEqual([s["id"] for s in answer["sources"]], ["reuters.com", "apnews.com"])
+                self.assertEqual(answer["text"], "On 7 May Reuters.[[1.1]] It passed, AP says[[2.1]].")
+                self.assertEqual(answer["note"], "")
+
+    def test_the_edit_of_the_small_model_is_used_if_it_is_good(self):
+        found = "On 5 May [Reuters](https://reuters.com/9)."
+        go = lambda edit, found=found: run(political, CNN, {"exclude": ["cnn.com"]}, found=found, edit=edit)[0]["text"]
+        self.assertTrue(go("The vote took place on 5 May ⟦1⟧.").startswith("The vote took place on 5 May[[1.1]]."))
+        for bad in ("The vote was on 5 May.", "CNN says 5 May ⟦1⟧.", "It was 5 May ⟦1⟧ ⟦2⟧."):
+            with self.subTest(bad):
+                self.assertTrue(go(bad).startswith("On 5 May Reuters."))
+        self.assertTrue(go("The date of the vote could not be confirmed.", "NOT FOUND").startswith("The date of the vote could"))
+        self.assertTrue(go("The vote on 5 May could not be confirmed.", "NOT FOUND").startswith("This part could not"))
+
+    def test_a_claim_after_its_link_is_replaced_too(self):
+        text = "[CNN](https://cnn.com/1) says that turnout fell by nine percent, but [AP](https://apnews.com/1) says that it rose."
+        answer, _ = run(political, text, {"exclude": ["cnn.com"]})
+        self.assertNotIn("nine percent", answer["text"])
+        self.assertIn("AP[[1.1]] says that it rose.", answer["text"])
+
+    def test_an_unconfirmed_fact_is_replaced(self):
+        for found in ("NOT FOUND", "On 5 May [CNN](https://cnn.com/2).", "On 5 May, I think."):
+            with self.subTest(found):
+                answer, _ = run(political, CNN, {"exclude": ["cnn.com"]}, found=found)
+                self.assertEqual(answer["text"], "This part could not be confirmed in other sources. It passed, AP says[[1.1]].")
+                self.assertIn("left them out", answer["note"])
+
+    def test_a_failed_second_try_keeps_the_first_answer(self):
+        with patch("llm.rules.ask", side_effect=[reply(CNN), RuntimeError("no answer"), RuntimeError("no answer")]), \
+                patch("llm.rules.quick", return_value="When?"), patch("llm.rules.small_model", return_value="deepseek"):
+            answer = list(political.run("A question?", "gpt", {"exclude": ["cnn.com"]}))[-1]["answer"]
+        self.assertIn("It passed, AP says[[1.1]].", answer["text"])
+        self.assertNotIn("CNN", answer["text"])
+
+    def test_a_source_named_without_a_link_counts(self):
+        for text in ("CNN reported a rise.", "According to CNN, it rose.", "It rose, per CNN.", "It rose (source: cnn.com)."):
+            with self.subTest(text):
+                answer, ask = run(political, text, {"exclude": ["cnn.com"]})
+                self.assertGreater(ask.call_count, 1)
+                self.assertNotIn("CNN", answer["text"])
+        _, ask = run(political, "The president sued CNN last week.", {"exclude": ["cnn.com"]})
+        self.assertEqual(ask.call_count, 1)
+
+    def test_a_ruled_out_source_next_to_a_good_one_disappears(self):
+        text = "It fell ([CNN](https://cnn.com/1); [AP](https://apnews.com/1))."
+        self.assertEqual(run(political, text, {"exclude": ["cnn.com"]})[0]["text"], "It fell[[1.1]].")
+        named = "CNN called it a rebuke, and AP a loss ([CNN](https://cnn.com/1), [AP](https://apnews.com/1))."
+        answer, _ = run(political, named, {"exclude": ["cnn.com"]}, edit="AP called it a loss ⟦1⟧.")
+        self.assertEqual(answer["text"], "AP called it a loss[[1.1]].")
+
+    def test_all_addresses_of_an_outlet_are_excluded(self):
+        answer, ask = run(political, "X [a b](https://www.bbc.co.uk/1).", {"exclude": ["bbc.com"]})
+        self.assertIn("BBC (bbc.com, bbc.co.uk)", ask.call_args_list[0].args[1])
+        self.assertEqual(answer["sources"], [])
+
+    def test_sentences(self):
+        ok = lambda d: d != "cnn.com"
+        weak = lambda text: [rules.plain(text[a:b]) for a, b, *_ in rules.weak_claims(text, ok)]
+        c, a = "[CNN](https://cnn.com/a.b)", "[AP](https://apnews.com/1)"
+        self.assertEqual(weak(f"One fell. {c} Two rose. {a}"), ["One fell. CNN"])
+        self.assertEqual(weak(f"One fell ({c}; {a}). Two."), [])
+        self.assertEqual(weak(f"- The U.S. Senate voted {c}.\n- Two {a}."), ["The U.S. Senate voted CNN."])
+        self.assertEqual(weak(f"第一句{c}。第二句{a}。"), ["第一句CNN。"])
+
+    def test_two_claims_in_one_sentence(self):
+        text = "Turnout fell by nine percent, [CNN found](https://cnn.com/1), but trust rose, [AP says](https://apnews.com/1)."
+        answer, _ = run(political, text, {"exclude": ["cnn.com"]})
+        self.assertEqual(answer["text"], "This part could not be confirmed in other sources. but trust rose, AP says[[1.1]].")
+        backed = "It fell, say [CNN](https://cnn.com/1) and [AP](https://apnews.com/1)."
+        self.assertEqual(rules.weak_claims(backed, lambda d: d != "cnn.com"), [])
+        apart = "[AP reports](https://apnews.com/2) and [CNN data says](https://cnn.com/3) and [GAO says](https://gao.gov/4)."
+        self.assertEqual(len(rules.weak_claims(apart, lambda d: d != "cnn.com")), 1)
+
+    def test_brackets_and_tables_survive(self):
+        text = "One fell ([CNN](https://cnn.com/1); [CNN](https://cnn.com/2)).\n\n| a | b |\n|---|---|\n| x | y [CNN](https://cnn.com/3) |"
+        answer, _ = run(political, text, {"exclude": ["cnn.com"]})
+        mark = "This part could not be confirmed in other sources."
+        self.assertEqual(answer["text"], f"{mark}\n\n| a | b |\n|---|---|\n| x | {mark} |")
+
+
+class Objections(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        change = patch("objections.FILE", Path(folder.name) / "data" / "objections.json")  # never touch the real file
+        change.start()
+        self.addCleanup(change.stop)
+
+    def send(self, action, **more):
+        return objections.handle({"action": action, **more}, app.PIPELINES)
+
+    def answer(self, *domains, pipeline=political):
+        return {"text": "Text", "sources": [{"id": d, "name": pipeline.name_of(d), "group": political.group_of(d)} for d in domains]}
+
+    def add(self, source, reason="One-sided", others=(), question="Q?", kind="political"):
+        return self.send("add", kind=kind, question=question, model="gpt", source=source, reason=reason, note=" why ",
+                         answer=self.answer(source, *others))[0]
+
+    def test_the_rules_can_say_yes_partly_no_and_ask_a_person(self):
+        for source, reason, others, expected in (
+                ("cnn.com", "One-sided", ["npr.org"], "accepted"), ("cnn.com", "One-sided", ["reuters.com"], "partly"),
+                ("reuters.com", "One-sided", [], "rejected"), ("gao.gov", "One-sided", [], "waiting"),
+                ("cgtn.com", "Unreliable", [], "accepted"), ("cnn.com", "Unreliable", [], "waiting"),
+                ("cgtn.com", "Misquoted", [], "waiting")):
+            with self.subTest(source=source, reason=reason, others=others):
+                decision = self.add(source, reason, others, question=f"{source} {reason} {others}")["decisions"][0]
+                self.assertEqual(decision["decision"], expected)
+                self.assertTrue(decision["why"])
+
+    def test_another_address_of_the_same_outlet_is_not_another_side(self):
+        self.assertEqual(self.add("apnews.com", others=["ap.org"])["decisions"][0]["decision"], "partly")
+
+    def test_medical_uses_the_credibility_rating(self):
+        for level, expected in (("high", "rejected"), ("medium", "partly"), ("low", "accepted"), (None, "waiting")):
+            with self.subTest(level), patch("medical.pipeline.credibility", return_value=level):
+                self.assertEqual(medical.review("cdc.gov", "Unreliable", [])[0], expected)
+
+    def test_outcome(self):
+        self.add("bbc.com")
+        after = lambda *d: self.send("outcome", kind="political", question="Q?", model="gpt", exclude=["bbc.com", "bbc.co.uk"],
+                                     answer=self.answer(*d))[0]["after"]
+        self.assertFalse(after("bbc.co.uk")["gone"])
+        self.assertTrue(after("reuters.com")["gone"])
+        self.assertEqual(after("reuters.com", "reutersconnect.com")["new"], ["Reuters"])
+
+    def test_a_person_can_overrule_but_must_say_why(self):
+        item = self.add("reuters.com")
+        with self.assertRaises(ValueError):
+            self.send("decide", id=item["id"], decision="accepted", why=" ")
+        decisions = self.send("decide", id=item["id"], decision="accepted", why="It is.")[0]["decisions"]
+        self.assertEqual([(d["by"], d["decision"]) for d in decisions], [("rules", "rejected"), ("person", "accepted")])
+        self.assertEqual(self.send("remove", id=item["id"]), [])
+
+    def test_bad_objections_are_refused(self):
+        self.add("cnn.com")
+        with self.assertRaises(ValueError):
+            self.add("cnn.com", "Misquoted")  # twice for the same question
+        with self.assertRaises(ValueError):
+            self.add("npr.org", "I hate it")
+        self.assertEqual(len(objections.load()), 1)
 
 
 class Contract(unittest.TestCase):
