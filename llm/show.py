@@ -19,7 +19,7 @@ def step(title, note="", by="Magpie", blocks=()):
 
 
 def answer(*, text, sources, groups, verdict, prompts, group, score=None, bars=(), note="",
-           language="en", also=None):
+           language="en", also=None, score2=None):
     """The finished answer.
 
     text      markdown with [[2.1]] markers (source 2, page 1), from number_citations()
@@ -29,11 +29,12 @@ def answer(*, text, sources, groups, verdict, prompts, group, score=None, bars=(
     verdict   the short summary, e.g. "Leans left"; group is the group id that colors it
     prompts   what was sent: [{"label", "lines": [line(...), ...]}]
     score     optional {"value", "low", "high", "low_label", "high_label", "note"}
+    score2    optional second score, for sources on another scale
     bars      optional [{"label", "value", "total"}]
     also      optional second answer to compare with: {"label", "other_label", "answer"}
     """
     return {"answer": {"text": text, "sources": sources, "groups": groups, "verdict": verdict,
-                       "group": group, "prompts": prompts, "score": score, "bars": list(bars),
+                       "group": group, "prompts": prompts, "score": score, "score2": score2, "bars": list(bars),
                        "note": note, "language": language, "also": also}}
 
 

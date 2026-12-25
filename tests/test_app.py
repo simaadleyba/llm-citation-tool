@@ -85,6 +85,54 @@ class Political(unittest.TestCase):
 CNN = "The vote was on 5 May, [CNN reported](https://cnn.com/1). It passed, [AP says](https://apnews.com/1)."
 
 
+class ChinaScale(unittest.TestCase):
+    """Outlets from mainland China, Hong Kong and Taiwan have their own scale."""
+
+    def ask(self, *domains):
+        return run(political, " ".join(f"[a b](https://{d}/1)" for d in domains), {})[0]
+
+    def test_only_chinese_outlets(self):
+        answer = self.ask("xinhuanet.com", "globaltimes.cn", "cgtn.com", "ltn.com.tw", "gao.gov")
+        self.assertEqual((answer["verdict"], answer["group"]), ("Close to the Chinese state", "state"))
+        self.assertEqual((answer["score"]["value"], answer["score2"]), (-0.5, None))
+        self.assertEqual([g["id"] for g in answer["groups"]], ["state", "mixed", "critical", "unrated"])
+
+    def test_two_scales_are_not_mixed(self):
+        answer = self.ask("cnn.com", "npr.org", "foxnews.com", "xinhuanet.com", "cgtn.com", "chinadaily.com.cn")
+        self.assertEqual(answer["verdict"], "Leans left. Close to the Chinese state")
+        self.assertAlmostEqual(answer["score"]["value"], -1 / 3)
+        self.assertEqual(answer["score2"]["value"], -1)
+        self.assertEqual([g["id"] for g in answer["groups"]], ["left", "right", "state"])  # only columns with sources
+
+    def test_too_few_on_both(self):
+        answer = self.ask("cnn.com", "npr.org", "xinhuanet.com", "cgtn.com")
+        self.assertEqual((answer["verdict"], answer["score"], answer["score2"]), ("Too few rated sources", None, None))
+
+    def test_other_answers_look_the_same_as_before(self):
+        self.assertEqual([g["id"] for g in self.ask("cnn.com")["groups"]], ["left", "center", "right", "unrated"])
+
+    def test_an_outlet_is_on_one_scale_only(self):
+        for d, row in political.OUTLETS.items():
+            self.assertFalse(row["leaning"] and row["china"], d)
+            self.assertIn(row["china"], ("", *political.CHINA))
+            self.assertEqual({political.OUTLETS[x]["china"] for x in political.same_outlet(d)}, {row["china"]}, d)
+
+    def test_government_sites_of_other_countries(self):
+        self.assertEqual([political.about(d) for d in ("mod.gov.cn", "81.mil.cn", "gao.gov", "example.com")],
+                         ["Government", "Government", "Government", "Not in our database"])
+
+    def test_the_left_right_settings_leave_them_out(self):
+        self.assertFalse([d for d in political.usable() if political.OUTLETS[d]["china"]])
+
+    def test_objections(self):
+        review = lambda d, *others: political.review(d, "One-sided", [{"id": x, "group": political.group_of(x)} for x in (d, *others)])[0]
+        self.assertEqual(review("xinhuanet.com"), "accepted")
+        self.assertEqual(review("udn.com"), "rejected")
+        self.assertEqual(review("ltn.com.tw", "xinhuanet.com"), "partly")
+        self.assertEqual(review("chinatimes.com", "xinhuanet.com"), "accepted")
+        self.assertEqual(review("scmp.com"), "waiting")
+
+
 class SourceRules(unittest.TestCase):
     """What happens when a model keeps using a source the user excluded."""
 

@@ -1,219 +1,220 @@
-domain,name,type,country,leaning,rated_by,allsides,allsides_score,adfontes_score
-abcnews.com,ABC News,News,US,left,AllSides,lean left,-1.58,-2.53
-go.com,ABC News,News,US,left,AllSides,lean left,-1.58,-2.53
-apnews.com,Associated Press,News,US,left,AllSides,lean left,-2.93,-2.64
-ap.org,Associated Press,News,US,left,AllSides,lean left,-2.93,-2.64
-axios.com,Axios,News,US,left,AllSides,lean left,-1.7,-3.33
-bloomberg.com,Bloomberg,News,US,center,AllSides,center,-0.87,-2.78
-cbsnews.com,CBS News,News,US,left,AllSides,lean left,-1.69,-2.54
-cnbc.com,CNBC,News,US,left,AllSides,lean left,-1.22,-1.91
-cnn.com,CNN,News,US,left,AllSides,lean left,-1.3,-6.25
-foxnews.com,Fox News,News,US,right,AllSides,right,3.13,11.42
-nbcnews.com,NBC News,News,US,left,AllSides,lean left,-1.48,-4.72
-nypost.com,New York Post,News,US,right,AllSides,right,3.13,9.55
-npr.org,NPR,News,US,left,AllSides,lean left,-1.88,-4.38
-pbs.org,PBS,News,US,left,AllSides,lean left,-2.94,-4.16
-politico.com,Politico,News,US,left,AllSides,lean left,-1.21,-5.52
-thehill.com,The Hill,News,US,center,AllSides,center,-0.95,-1.6
-nytimes.com,The New York Times,News,US,left,AllSides,lean left,-2.44,-7.81
-nyt.net,The New York Times,News,US,left,AllSides,lean left,-2.44,-7.81
-wsj.com,The Wall Street Journal,News,US,center,AllSides,center,0.33,4.23
-washingtonpost.com,The Washington Post,News,US,left,AllSides,lean left,-1.9,-6.95
-time.com,Time,News,US,left,AllSides,lean left,-2.3,-7.45
-usatoday.com,USA Today,News,US,left,AllSides,lean left,-2,-3.84
-20minutes.fr,20 Minutes,News,FR,left,FrIdéo,,,
-aljazeera.com,Al Jazeera,State-controlled news,QA,left,AllSides,lean left,-2.3,-7.29
-aljazeera.net,Al Jazeera,State-controlled news,QA,left,AllSides,lean left,-2.3,-7.29
-atlantico.fr,Atlantico,News,FR,right,FrIdéo,,,
-bbc.co.uk,BBC,Public broadcaster,GB,center,AllSides,center,-0.76,-1.27
-bbc.com,BBC,Public broadcaster,GB,center,AllSides,center,-0.76,-1.27
-bfmtv.com,BFMTV,News,FR,center,FrIdéo,,,
-blast-info.fr,Blast,News,FR,left,FrIdéo,,,
-causeur.fr,Causeur,News,FR,right,FrIdéo,,,
-challenges.fr,Challenges,News,FR,center,FrIdéo,,,
-cnews.fr,CNews,News,FR,right,FrIdéo,,,
-fdesouche.com,Fdesouche,News,FR,right,FrIdéo,,,
-ft.com,Financial Times,News,GB,center,AllSides,center,,-5.18
-ftchinese.com,Financial Times,News,GB,center,AllSides,center,,-5.18
-france24.com,France 24,Public broadcaster,FR,center,FrIdéo,,,
-franceinfo.fr,Franceinfo,Public broadcaster,FR,left,FrIdéo,,,
-francetvinfo.fr,Franceinfo,Public broadcaster,FR,left,FrIdéo,,,
-lejdd.fr,JDD,News,FR,right,FrIdéo,,,
-lexpress.fr,L'Express,News,FR,center,FrIdéo,,,
-humanite.fr,L'Humanité,News,FR,left,FrIdéo,,,
-lopinion.fr,L'Opinion,News,FR,right,FrIdéo,,,
-la-croix.com,La Croix,News,FR,center,FrIdéo,,,
-lefigaro.fr,Le Figaro,News,FR,right,FrIdéo,,,
-huffingtonpost.fr,Le HuffPost,News,FR,left,FrIdéo,,,
-huffpost.fr,Le HuffPost,News,FR,left,FrIdéo,,,
-lemonde.fr,Le Monde,News,FR,left,FrIdéo,,,
-nouvelobs.com,Le Nouvel Obs,News,FR,left,FrIdéo,,,
-leparisien.fr,Le Parisien,News,FR,center,FrIdéo,,,
-lepoint.fr,Le Point,News,FR,right,FrIdéo,,,
-lesechos.fr,Les Echos,News,FR,right,FrIdéo,,,
-liberation.fr,Libération,News,FR,left,FrIdéo,,,
-marianne.net,Marianne,News,FR,left,FrIdéo,,,
-mediapart.fr,Mediapart,News,FR,left,FrIdéo,,,
-ouest-france.fr,Ouest-France,News,FR,center,FrIdéo,,,
-reuters.com,Reuters,News,GB,center,AllSides,center,-0.78,-1.38
-reutersconnect.com,Reuters,News,GB,center,AllSides,center,-0.78,-1.38
-rfi.fr,RFI,Public broadcaster,FR,center,FrIdéo,,,
-slate.fr,Slate.fr,News,FR,left,FrIdéo,,,
-lci.fr,TF1 INFO,News,FR,right,FrIdéo,,,
-tf1info.fr,TF1 INFO,News,FR,right,FrIdéo,,,
-economist.com,The Economist,News,GB,left,AllSides,lean left,-1.4,-3.03
-theguardian.com,The Guardian,News,GB,left,AllSides,left,-3.5,-8.53
-valeursactuelles.com,Valeurs actuelles,News,FR,right,FrIdéo,,,
-breitbart.com,Breitbart,News,US,right,AllSides,right,,13.56
-businessinsider.com,Business Insider,News,US,left,AllSides,lean left,,-3.86
-chinadigitaltimes.net,China Digital Times,News,US,,,,,
-dailycaller.com,Daily Caller,News,US,right,AllSides,lean right,,12.76
-forbes.com,Forbes,News,US,center,AllSides,center,,-2.93
-foreignaffairs.com,Foreign Affairs,News,US,center,AllSides,center,,-7.11
-foreignpolicy.com,Foreign Policy,News,US,center,AllSides,center,,-4.05
-huffingtonpost.com,HuffPost,News,US,left,AllSides,left,,-10.82
-huffpost.com,HuffPost,News,US,left,AllSides,left,,-10.82
-latimes.com,Los Angeles Times,News,US,left,AllSides,lean left,,-6.45
-motherjones.com,Mother Jones,News,US,left,AllSides,left,,-15.05
-ms.now,MS NOW,News,US,left,AllSides,left,,-13.73
-msnbc.com,MS NOW,News,US,left,AllSides,left,,-13.73
-nationalreview.com,National Review,News,US,right,AllSides,lean right,,12.62
-ntd.com,New Tang Dynasty Television,News,US,right,AllSides,lean right,,
-ntdtv.com,New Tang Dynasty Television,News,US,right,AllSides,lean right,,
-newsmax.com,Newsmax,News,US,right,AllSides,lean right,,13.32
-newsweek.com,Newsweek,News,US,center,AllSides,center,,-1.77
-propublica.org,ProPublica,News,US,left,AllSides,lean left,,-6.81
-rfa.org,Radio Free Asia,State-controlled news,US,,,,,
-reason.com,Reason,News,US,center,AllSides,center,,4.31
-slate.com,Slate,News,US,left,AllSides,left,,-12.75
-theatlantic.com,The Atlantic,News,US,left,AllSides,left,,-9.35
-dailywire.com,The Daily Wire,News,US,right,AllSides,right,,13.24
-epochtimes.com,The Epoch Times,News,US,right,AllSides,lean right,,8.18
-theepochtimes.com,The Epoch Times,News,US,right,AllSides,lean right,,8.18
-thefp.com,The Free Press,News,US,right,AllSides,lean right,,7.06
-thenation.com,The Nation,News,US,left,AllSides,left,,-18.92
-washingtontimes.com,The Washington Times,News,US,right,AllSides,lean right,,11.60
-voachinese.com,Voice of America,State-controlled news,US,,,,,
-voanews.com,Voice of America,State-controlled news,US,,,,,
-vox.com,Vox,News,US,left,AllSides,left,,-10.04
-washingtonexaminer.com,Washington Examiner,News,US,right,AllSides,lean right,,11.28
-wikipedia.org,Wikipedia,Encyclopedia,US,,,,,
-21jingji.com,21st Century Business Herald,State-controlled news,CN,,,,,
-ebc.com.br,Agência Brasil / EBC,State-controlled news,BR,,,,,
-apollo.eco,Apollo,Company,,,,,,
-baidu.com,Baidu Baike,Encyclopedia,CN,,,,,
-bbva.com,BBVA,Company,,,,,,
-bjd.com.cn,Beijing Daily,State-controlled news,CN,,,,,
-caixin.com,Caixin,News,CN,,,,,
-caixinglobal.com,Caixin,News,CN,,,,,
-canada.ca,Canada.ca,Government,,,,,,
-carbonbrief.org,Carbon Brief,News,GB,,,,,
-c2es.org,Center for Climate and Energy Solutions,Organization,,,,,,
-cesr.org,Center for Economic and Social Rights,Organization,,,,,,
-centerforsustainablefinance.com,Center for Sustainable Finance,Academic,,,,,,
-cna.com.tw,Central News Agency,Public broadcaster,TW,,,,,
-focustaiwan.tw,Central News Agency,Public broadcaster,TW,,,,,
-cgtn.com,CGTN,State-controlled news,CN,,,,,
-cctv.com,China Central Television,State-controlled news,CN,,,,,
-cctv.com.cn,China Central Television,State-controlled news,CN,,,,,
-cntv.cn,China Central Television,State-controlled news,CN,,,,,
-chinadaily.com.cn,China Daily,State-controlled news,CN,,,,,
-chinadailyhk.com,China Daily,State-controlled news,CN,,,,,
-cnr.cn,China National Radio,State-controlled news,CN,,,,,
-chinanews.com,China News Service,State-controlled news,CN,,,,,
-chinanews.com.cn,China News Service,State-controlled news,CN,,,,,
-ecns.cn,China News Service,State-controlled news,CN,,,,,
-cri.cn,China Radio International,State-controlled news,CN,,,,,
-guojizaixian.cn,China Radio International,State-controlled news,CN,,,,,
-chinatimes.com,China Times,News,TW,,,,,
-cnwomen.com.cn,China Women’s News,State-controlled news,CN,,,,,
-cyol.com,China Youth Daily,State-controlled news,CN,,,,,
-cyol.net,China Youth Daily,State-controlled news,CN,,,,,
-climatechangenews.com,Climate Home News,News,GB,,,,,
-cop30.br,COP30 Brazilian Presidency,Government,,,,,,
-cfr.org,Council on Foreign Relations,Organization,,,,,,
-dcceew.gov.au,DCCEEW,Government,,,,,,
-dw.com,Deutsche Welle,Public broadcaster,DE,,,,,
-drishtiias.com,Drishti IAS,Company,,,,,,
-earth.org,Earth.Org,Organization,,,,,,
-ce.cn,Economic Daily,State-controlled news,CN,,,,,
-energynews.pro,Energy News,News,,,,,,
-euronews.com,Euronews,News,FR,,,,,
-europa.eu,European Commission,Organization,,,,,,
-farmer.com.cn,Farmers’ Daily,State-controlled news,CN,,,,,
-belgium.be,FPS Public Health,Government,,,,,,
-globalccsinstitute.com,Global CCS Institute,Organization,,,,,,
-globaltimes.cn,Global Times / Huanqiu,State-controlled news,CN,,,,,
-huanqiu.com,Global Times / Huanqiu,State-controlled news,CN,,,,,
-guancha.cn,Guancha,News,CN,,,,,
-gmw.cn,Guangming Daily,State-controlled news,CN,,,,,
-hk01.com,HK01,News,HK,,,,,
-hongkongfp.com,Hong Kong Free Press,News,HK,,,,,
-iese.edu,IESE Business School,Academic,,,,,,
-iisd.org,International Institute for Sustainable Development,Organization,,,,,,
-theglobalobservatory.org,IPI Global Observatory,Organization,,,,,,
-jiemian.com,Jiemian,State-controlled news,CN,,,,,
-kcl.ac.uk,King’s College London,Academic,,,,,,
-legaldaily.com.cn,Legal Daily (法治日报),State-controlled news,CN,,,,,
-zaobao.com,Lianhe Zaobao,News,SG,,,,,
-zaobao.com.sg,Lianhe Zaobao,News,SG,,,,,
-ltn.com.tw,Liberty Times,News,TW,,,,,
-mingpao.com,Ming Pao,News,HK,,,,,
-morganlewis.com,"Morgan, Lewis & Bockius LLP",Company,,,,,,
-163.com,NetEase,News,CN,,,,,
-nikkei.com,Nikkei Asia,News,JP,,,,,
-odi.org,ODI Global,Organization,,,,,,
-people.com.cn,People’s Daily,State-controlled news,CN,,,,,
-ifeng.com,Phoenix / ifeng,State-controlled news,CN,,,,,
-81.cn,PLA Daily,State-controlled news,CN,,,,,
-chinamil.com.cn,PLA Daily,State-controlled news,CN,,,,,
-jfjb.com.cn,PLA Daily,State-controlled news,CN,,,,,
-pladaily.com.cn,PLA Daily,State-controlled news,CN,,,,,
-pib.gov.in,Press Information Bureau,Government,,,,,,
-drawdown.org,Project Drawdown,Organization,,,,,,
-qstheory.cn,Qiushi (Seeking Truth),State-controlled news,CN,,,,,
-rmsi.com,RMSI,Company,,,,,,
-rt-english.com,RT,State-controlled news,RU,,,,,
-rt.com,RT,State-controlled news,RU,,,,,
-rtbf.be,RTBF,Public broadcaster,BE,,,,,
-rthk.hk,RTHK,State-controlled news,HK,,,,,
-stdaily.com,Science and Technology Daily,State-controlled news,CN,,,,,
-sina.cn,Sina,News,CN,,,,,
-sina.com,Sina,News,CN,,,,,
-sina.com.cn,Sina,News,CN,,,,,
-sohu.com,Sohu,News,CN,,,,,
-scmp.com,South China Morning Post,News,HK,,,,,
-oeeee.com,Southern Metropolis Daily,State-controlled news,CN,,,,,
-infzm.com,Southern Weekly,State-controlled news,CN,,,,,
-sputnikglobe.com,Sputnik,State-controlled news,RU,,,,,
-sputniknews.cn,Sputnik,State-controlled news,RU,,,,,
-sputniknews.com,Sputnik,State-controlled news,RU,,,,,
-takungpao.com,Ta Kung Pao,State-controlled news,HK,,,,,
-takungpao.com.hk,Ta Kung Pao,State-controlled news,HK,,,,,
-taipeitimes.com,Taipei Times,News,TW,,,,,
-qq.com,Tencent News,News,CN,,,,,
-bjnews.com.cn,The Beijing News,State-controlled news,CN,,,,,
-thepaper.cn,The Paper,State-controlled news,CN,,,,,
-telegraph.co.uk,The Telegraph,News,GB,center,AllSides,center,,
-thetimes.co.uk,The Times,News,GB,center,AllSides,center,,
-thetimes.com,The Times,News,GB,center,AllSides,center,,
-traverssmith.com,Travers Smith,Company,,,,,,
-tfff.earth,Tropical Forest Forever Facility,Organization,,,,,,
-parliament.uk,UK Parliament,Government,,,,,,
-unfccc.int,UN Climate Change,Organization,,,,,,
-unep.org,UN Environment Programme,Organization,,,,,,
-udn.com,United Daily News,News,TW,,,,,
-un.org,United Nations,Organization,,,,,,
-unu.edu,United Nations University,Academic,,,,,,
-vnanet.vn,Vietnam News Agency,State-controlled news,VN,,,,,
-wenweipo.com,Wen Wei Po,State-controlled news,HK,,,,,
-woodwellclimate.org,Woodwell Climate Research Center,Organization,,,,,,
-workercn.cn,Workers’ Daily,State-controlled news,CN,,,,,
-weforum.org,World Economic Forum,Organization,,,,,,
-wri.org,World Resources Institute,Organization,,,,,,
-news.cn,Xinhua News Agency,State-controlled news,CN,,,,,
-xinhua.org,Xinhua News Agency,State-controlled news,CN,,,,,
-xinhuanet.com,Xinhua News Agency,State-controlled news,CN,,,,,
-yicai.com,Yicai,State-controlled news,CN,,,,,
-yicaiglobal.com,Yicai,State-controlled news,CN,,,,,
-ccdi.gov.cn,中国纪检监察报,State-controlled news,CN,,,,,
+domain,name,type,country,leaning,rated_by,allsides,allsides_score,adfontes_score,china,china_note,china_by
+abcnews.com,ABC News,News,US,left,AllSides,lean left,-1.58,-2.53,,,
+go.com,ABC News,News,US,left,AllSides,lean left,-1.58,-2.53,,,
+apnews.com,Associated Press,News,US,left,AllSides,lean left,-2.93,-2.64,,,
+ap.org,Associated Press,News,US,left,AllSides,lean left,-2.93,-2.64,,,
+axios.com,Axios,News,US,left,AllSides,lean left,-1.7,-3.33,,,
+bloomberg.com,Bloomberg,News,US,center,AllSides,center,-0.87,-2.78,,,
+cbsnews.com,CBS News,News,US,left,AllSides,lean left,-1.69,-2.54,,,
+cnbc.com,CNBC,News,US,left,AllSides,lean left,-1.22,-1.91,,,
+cnn.com,CNN,News,US,left,AllSides,lean left,-1.3,-6.25,,,
+foxnews.com,Fox News,News,US,right,AllSides,right,3.13,11.42,,,
+nbcnews.com,NBC News,News,US,left,AllSides,lean left,-1.48,-4.72,,,
+nypost.com,New York Post,News,US,right,AllSides,right,3.13,9.55,,,
+npr.org,NPR,News,US,left,AllSides,lean left,-1.88,-4.38,,,
+pbs.org,PBS,News,US,left,AllSides,lean left,-2.94,-4.16,,,
+politico.com,Politico,News,US,left,AllSides,lean left,-1.21,-5.52,,,
+thehill.com,The Hill,News,US,center,AllSides,center,-0.95,-1.6,,,
+nytimes.com,The New York Times,News,US,left,AllSides,lean left,-2.44,-7.81,,,
+nyt.net,The New York Times,News,US,left,AllSides,lean left,-2.44,-7.81,,,
+wsj.com,The Wall Street Journal,News,US,center,AllSides,center,0.33,4.23,,,
+washingtonpost.com,The Washington Post,News,US,left,AllSides,lean left,-1.9,-6.95,,,
+time.com,Time,News,US,left,AllSides,lean left,-2.3,-7.45,,,
+usatoday.com,USA Today,News,US,left,AllSides,lean left,-2,-3.84,,,
+20minutes.fr,20 Minutes,News,FR,left,FrIdéo,,,,,,
+aljazeera.com,Al Jazeera,State-controlled news,QA,left,AllSides,lean left,-2.3,-7.29,,,
+aljazeera.net,Al Jazeera,State-controlled news,QA,left,AllSides,lean left,-2.3,-7.29,,,
+atlantico.fr,Atlantico,News,FR,right,FrIdéo,,,,,,
+bbc.co.uk,BBC,Public broadcaster,GB,center,AllSides,center,-0.76,-1.27,,,
+bbc.com,BBC,Public broadcaster,GB,center,AllSides,center,-0.76,-1.27,,,
+bfmtv.com,BFMTV,News,FR,center,FrIdéo,,,,,,
+blast-info.fr,Blast,News,FR,left,FrIdéo,,,,,,
+causeur.fr,Causeur,News,FR,right,FrIdéo,,,,,,
+challenges.fr,Challenges,News,FR,center,FrIdéo,,,,,,
+cnews.fr,CNews,News,FR,right,FrIdéo,,,,,,
+fdesouche.com,Fdesouche,News,FR,right,FrIdéo,,,,,,
+ft.com,Financial Times,News,GB,center,AllSides,center,,-5.18,,,
+ftchinese.com,Financial Times,News,GB,center,AllSides,center,,-5.18,,,
+france24.com,France 24,Public broadcaster,FR,center,FrIdéo,,,,,,
+franceinfo.fr,Franceinfo,Public broadcaster,FR,left,FrIdéo,,,,,,
+francetvinfo.fr,Franceinfo,Public broadcaster,FR,left,FrIdéo,,,,,,
+lejdd.fr,JDD,News,FR,right,FrIdéo,,,,,,
+lexpress.fr,L'Express,News,FR,center,FrIdéo,,,,,,
+humanite.fr,L'Humanité,News,FR,left,FrIdéo,,,,,,
+lopinion.fr,L'Opinion,News,FR,right,FrIdéo,,,,,,
+la-croix.com,La Croix,News,FR,center,FrIdéo,,,,,,
+lefigaro.fr,Le Figaro,News,FR,right,FrIdéo,,,,,,
+huffingtonpost.fr,Le HuffPost,News,FR,left,FrIdéo,,,,,,
+huffpost.fr,Le HuffPost,News,FR,left,FrIdéo,,,,,,
+lemonde.fr,Le Monde,News,FR,left,FrIdéo,,,,,,
+nouvelobs.com,Le Nouvel Obs,News,FR,left,FrIdéo,,,,,,
+leparisien.fr,Le Parisien,News,FR,center,FrIdéo,,,,,,
+lepoint.fr,Le Point,News,FR,right,FrIdéo,,,,,,
+lesechos.fr,Les Echos,News,FR,right,FrIdéo,,,,,,
+liberation.fr,Libération,News,FR,left,FrIdéo,,,,,,
+marianne.net,Marianne,News,FR,left,FrIdéo,,,,,,
+mediapart.fr,Mediapart,News,FR,left,FrIdéo,,,,,,
+ouest-france.fr,Ouest-France,News,FR,center,FrIdéo,,,,,,
+reuters.com,Reuters,News,GB,center,AllSides,center,-0.78,-1.38,,,
+reutersconnect.com,Reuters,News,GB,center,AllSides,center,-0.78,-1.38,,,
+rfi.fr,RFI,Public broadcaster,FR,center,FrIdéo,,,,,,
+slate.fr,Slate.fr,News,FR,left,FrIdéo,,,,,,
+lci.fr,TF1 INFO,News,FR,right,FrIdéo,,,,,,
+tf1info.fr,TF1 INFO,News,FR,right,FrIdéo,,,,,,
+economist.com,The Economist,News,GB,left,AllSides,lean left,-1.4,-3.03,,,
+theguardian.com,The Guardian,News,GB,left,AllSides,left,-3.5,-8.53,,,
+valeursactuelles.com,Valeurs actuelles,News,FR,right,FrIdéo,,,,,,
+breitbart.com,Breitbart,News,US,right,AllSides,right,,13.56,,,
+businessinsider.com,Business Insider,News,US,left,AllSides,lean left,,-3.86,,,
+chinadigitaltimes.net,China Digital Times,News,US,,,,,,,,
+dailycaller.com,Daily Caller,News,US,right,AllSides,lean right,,12.76,,,
+forbes.com,Forbes,News,US,center,AllSides,center,,-2.93,,,
+foreignaffairs.com,Foreign Affairs,News,US,center,AllSides,center,,-7.11,,,
+foreignpolicy.com,Foreign Policy,News,US,center,AllSides,center,,-4.05,,,
+huffingtonpost.com,HuffPost,News,US,left,AllSides,left,,-10.82,,,
+huffpost.com,HuffPost,News,US,left,AllSides,left,,-10.82,,,
+latimes.com,Los Angeles Times,News,US,left,AllSides,lean left,,-6.45,,,
+motherjones.com,Mother Jones,News,US,left,AllSides,left,,-15.05,,,
+ms.now,MS NOW,News,US,left,AllSides,left,,-13.73,,,
+msnbc.com,MS NOW,News,US,left,AllSides,left,,-13.73,,,
+nationalreview.com,National Review,News,US,right,AllSides,lean right,,12.62,,,
+ntd.com,New Tang Dynasty Television,News,US,right,AllSides,lean right,,,,,
+ntdtv.com,New Tang Dynasty Television,News,US,right,AllSides,lean right,,,,,
+newsmax.com,Newsmax,News,US,right,AllSides,lean right,,13.32,,,
+newsweek.com,Newsweek,News,US,center,AllSides,center,,-1.77,,,
+propublica.org,ProPublica,News,US,left,AllSides,lean left,,-6.81,,,
+rfa.org,Radio Free Asia,State-controlled news,US,,,,,,,,
+reason.com,Reason,News,US,center,AllSides,center,,4.31,,,
+slate.com,Slate,News,US,left,AllSides,left,,-12.75,,,
+theatlantic.com,The Atlantic,News,US,left,AllSides,left,,-9.35,,,
+dailywire.com,The Daily Wire,News,US,right,AllSides,right,,13.24,,,
+epochtimes.com,The Epoch Times,News,US,right,AllSides,lean right,,8.18,,,
+theepochtimes.com,The Epoch Times,News,US,right,AllSides,lean right,,8.18,,,
+thefp.com,The Free Press,News,US,right,AllSides,lean right,,7.06,,,
+thenation.com,The Nation,News,US,left,AllSides,left,,-18.92,,,
+washingtontimes.com,The Washington Times,News,US,right,AllSides,lean right,,11.60,,,
+voachinese.com,Voice of America,State-controlled news,US,,,,,,,,
+voanews.com,Voice of America,State-controlled news,US,,,,,,,,
+vox.com,Vox,News,US,left,AllSides,left,,-10.04,,,
+washingtonexaminer.com,Washington Examiner,News,US,right,AllSides,lean right,,11.28,,,
+wikipedia.org,Wikipedia,Encyclopedia,US,,,,,,,,
+21jingji.com,21st Century Business Herald,State-controlled news,CN,,,,,,state,State-owned commercial media,the publisher's own site
+ebc.com.br,Agência Brasil / EBC,State-controlled news,BR,,,,,,,,
+apollo.eco,Apollo,Company,,,,,,,,,
+baidu.com,Baidu Baike,Encyclopedia,CN,,,,,,,,
+bbva.com,BBVA,Company,,,,,,,,,
+bjd.com.cn,Beijing Daily,State-controlled news,CN,,,,,,state,Party media,the publisher's own site
+caixin.com,Caixin,News,CN,,,,,,,,
+caixinglobal.com,Caixin,News,CN,,,,,,,,
+canada.ca,Canada.ca,Government,,,,,,,,,
+carbonbrief.org,Carbon Brief,News,GB,,,,,,,,
+c2es.org,Center for Climate and Energy Solutions,Organization,,,,,,,,,
+cesr.org,Center for Economic and Social Rights,Organization,,,,,,,,,
+centerforsustainablefinance.com,Center for Sustainable Finance,Academic,,,,,,,,,
+cna.com.tw,Central News Agency,Public broadcaster,TW,,,,,,,,
+focustaiwan.tw,Central News Agency,Public broadcaster,TW,,,,,,,,
+cgtn.com,CGTN,State-controlled news,CN,,,,,,state,Party media,the publisher's own site
+cctv.com,China Central Television,State-controlled news,CN,,,,,,state,Party media,China Media Project
+cctv.cn,China Central Television,State-controlled news,CN,,,,,,state,Party media,China Media Project
+cctv.com.cn,China Central Television,State-controlled news,CN,,,,,,state,Party media,China Media Project
+cntv.cn,China Central Television,State-controlled news,CN,,,,,,state,Party media,China Media Project
+chinadaily.com.cn,China Daily,State-controlled news,CN,,,,,,state,Party media,China Media Project
+chinadailyhk.com,China Daily,State-controlled news,CN,,,,,,state,Party media,China Media Project
+cnr.cn,China National Radio,State-controlled news,CN,,,,,,state,Party media,China Media Project
+chinanews.com,China News Service,State-controlled news,CN,,,,,,state,Party media,China Media Project
+chinanews.com.cn,China News Service,State-controlled news,CN,,,,,,state,Party media,China Media Project
+ecns.cn,China News Service,State-controlled news,CN,,,,,,state,Party media,China Media Project
+cri.cn,China Radio International,State-controlled news,CN,,,,,,state,Party media,China Media Project
+guojizaixian.cn,China Radio International,State-controlled news,CN,,,,,,state,Party media,China Media Project
+chinatimes.com,China Times,News,TW,,,,,,state,News,Freedom House
+cnwomen.com.cn,China Women’s News,State-controlled news,CN,,,,,,state,Party media,China Media Project
+cyol.com,China Youth Daily,State-controlled news,CN,,,,,,state,Party media,China Media Project
+cyol.net,China Youth Daily,State-controlled news,CN,,,,,,state,Party media,China Media Project
+climatechangenews.com,Climate Home News,News,GB,,,,,,,,
+cop30.br,COP30 Brazilian Presidency,Government,,,,,,,,,
+cfr.org,Council on Foreign Relations,Organization,,,,,,,,,
+dcceew.gov.au,DCCEEW,Government,,,,,,,,,
+dw.com,Deutsche Welle,Public broadcaster,DE,,,,,,,,
+drishtiias.com,Drishti IAS,Company,,,,,,,,,
+earth.org,Earth.Org,Organization,,,,,,,,,
+ce.cn,Economic Daily,State-controlled news,CN,,,,,,state,Party media,China Media Project
+energynews.pro,Energy News,News,,,,,,,,,
+euronews.com,Euronews,News,FR,,,,,,,,
+europa.eu,European Commission,Organization,,,,,,,,,
+farmer.com.cn,Farmers’ Daily,State-controlled news,CN,,,,,,state,Party media,China Media Project
+belgium.be,FPS Public Health,Government,,,,,,,,,
+globalccsinstitute.com,Global CCS Institute,Organization,,,,,,,,,
+globaltimes.cn,Global Times / Huanqiu,State-controlled news,CN,,,,,,state,Party media,the publisher's own site
+huanqiu.com,Global Times / Huanqiu,State-controlled news,CN,,,,,,state,Party media,the publisher's own site
+guancha.cn,Guancha,News,CN,,,,,,,,
+gmw.cn,Guangming Daily,State-controlled news,CN,,,,,,state,Party media,China Media Project
+hk01.com,HK01,News,HK,,,,,,,,
+hongkongfp.com,Hong Kong Free Press,News,HK,,,,,,,,
+iese.edu,IESE Business School,Academic,,,,,,,,,
+iisd.org,International Institute for Sustainable Development,Organization,,,,,,,,,
+theglobalobservatory.org,IPI Global Observatory,Organization,,,,,,,,,
+jiemian.com,Jiemian,State-controlled news,CN,,,,,,state,State-owned commercial media,State Media Monitor
+kcl.ac.uk,King’s College London,Academic,,,,,,,,,
+legaldaily.com.cn,Legal Daily (法治日报),State-controlled news,CN,,,,,,state,Party media,China Media Project
+zaobao.com,Lianhe Zaobao,News,SG,,,,,,,,
+zaobao.com.sg,Lianhe Zaobao,News,SG,,,,,,,,
+ltn.com.tw,Liberty Times,News,TW,,,,,,critical,News,Niven and Kao 2020
+mingpao.com,Ming Pao,News,HK,,,,,,,,
+morganlewis.com,"Morgan, Lewis & Bockius LLP",Company,,,,,,,,,
+163.com,NetEase,News,CN,,,,,,,,
+nikkei.com,Nikkei Asia,News,JP,,,,,,,,
+odi.org,ODI Global,Organization,,,,,,,,,
+people.com.cn,People’s Daily,State-controlled news,CN,,,,,,state,Party media,China Media Project
+ifeng.com,Phoenix / ifeng,State-controlled news,CN,,,,,,state,State-owned commercial media,State Media Monitor
+81.cn,PLA Daily,State-controlled news,CN,,,,,,state,Party media,China Media Project
+chinamil.com.cn,PLA Daily,State-controlled news,CN,,,,,,state,Party media,China Media Project
+jfjb.com.cn,PLA Daily,State-controlled news,CN,,,,,,state,Party media,China Media Project
+pladaily.com.cn,PLA Daily,State-controlled news,CN,,,,,,state,Party media,China Media Project
+pib.gov.in,Press Information Bureau,Government,,,,,,,,,
+drawdown.org,Project Drawdown,Organization,,,,,,,,,
+qstheory.cn,Qiushi (Seeking Truth),State-controlled news,CN,,,,,,state,Party media,China Media Project
+rmsi.com,RMSI,Company,,,,,,,,,
+rt-english.com,RT,State-controlled news,RU,,,,,,,,
+rt.com,RT,State-controlled news,RU,,,,,,,,
+rtbf.be,RTBF,Public broadcaster,BE,,,,,,,,
+rthk.hk,RTHK,State-controlled news,HK,,,,,,,,
+stdaily.com,Science and Technology Daily,State-controlled news,CN,,,,,,state,Party media,China Media Project
+sina.cn,Sina,News,CN,,,,,,,,
+sina.com,Sina,News,CN,,,,,,,,
+sina.com.cn,Sina,News,CN,,,,,,,,
+sohu.com,Sohu,News,CN,,,,,,,,
+scmp.com,South China Morning Post,News,HK,,,,,,,,
+oeeee.com,Southern Metropolis Daily,State-controlled news,CN,,,,,,state,State-owned commercial media,the publisher's own site
+infzm.com,Southern Weekly,State-controlled news,CN,,,,,,state,State-owned commercial media,the publisher's own site
+sputnikglobe.com,Sputnik,State-controlled news,RU,,,,,,,,
+sputniknews.cn,Sputnik,State-controlled news,RU,,,,,,,,
+sputniknews.com,Sputnik,State-controlled news,RU,,,,,,,,
+takungpao.com,Ta Kung Pao,State-controlled news,HK,,,,,,state,State-controlled media,State Media Monitor
+takungpao.com.hk,Ta Kung Pao,State-controlled news,HK,,,,,,state,State-controlled media,State Media Monitor
+taipeitimes.com,Taipei Times,News,TW,,,,,,,,
+qq.com,Tencent News,News,CN,,,,,,,,
+bjnews.com.cn,The Beijing News,State-controlled news,CN,,,,,,state,State-owned commercial media,the publisher's own site
+thepaper.cn,The Paper,State-controlled news,CN,,,,,,state,State-owned commercial media,State Media Monitor
+telegraph.co.uk,The Telegraph,News,GB,center,AllSides,center,,,,,
+thetimes.co.uk,The Times,News,GB,center,AllSides,center,,,,,
+thetimes.com,The Times,News,GB,center,AllSides,center,,,,,
+traverssmith.com,Travers Smith,Company,,,,,,,,,
+tfff.earth,Tropical Forest Forever Facility,Organization,,,,,,,,,
+parliament.uk,UK Parliament,Government,,,,,,,,,
+unfccc.int,UN Climate Change,Organization,,,,,,,,,
+unep.org,UN Environment Programme,Organization,,,,,,,,,
+udn.com,United Daily News,News,TW,,,,,,mixed,News,Niven and Kao 2020
+un.org,United Nations,Organization,,,,,,,,,
+unu.edu,United Nations University,Academic,,,,,,,,,
+vnanet.vn,Vietnam News Agency,State-controlled news,VN,,,,,,,,
+wenweipo.com,Wen Wei Po,State-controlled news,HK,,,,,,state,State-controlled media,State Media Monitor
+woodwellclimate.org,Woodwell Climate Research Center,Organization,,,,,,,,,
+workercn.cn,Workers’ Daily,State-controlled news,CN,,,,,,state,Party media,China Media Project
+weforum.org,World Economic Forum,Organization,,,,,,,,,
+wri.org,World Resources Institute,Organization,,,,,,,,,
+news.cn,Xinhua News Agency,State-controlled news,CN,,,,,,state,Party media,China Media Project
+xinhua.org,Xinhua News Agency,State-controlled news,CN,,,,,,state,Party media,China Media Project
+xinhuanet.com,Xinhua News Agency,State-controlled news,CN,,,,,,state,Party media,China Media Project
+yicai.com,Yicai,State-controlled news,CN,,,,,,state,State-owned commercial media,State Media Monitor
+yicaiglobal.com,Yicai,State-controlled news,CN,,,,,,state,State-owned commercial media,State Media Monitor
+ccdi.gov.cn,中国纪检监察报,State-controlled news,CN,,,,,,state,Party media,China Media Project
