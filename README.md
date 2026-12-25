@@ -79,7 +79,7 @@ Excluding one address of an outlet in `political/outlets.csv` excludes all of th
 
 Excluding a source works at once and needs no reason. A user who also picks a reason can send it as an objection:
 
-1. It is saved with the question, the answer and the reason in `data/objections.json`. Git ignores this file.
+1. It is saved with the question, the answer, its links and the reason in `data/objections.json`. Git ignores this file.
 2. `review()` in the political or medical `pipeline.py` accepts, partly accepts or rejects it, with a reason, if our
    data can settle it. For example, "one-sided" is rejected for an outlet rated center, and only partly accepted if
    the outlet was the only one from its side.

@@ -43,7 +43,7 @@ def handle(request, pipelines):
 
 
 def add(items, r, pipelines):
-    """r: kind, question, model, source, reason, note, answer {"text", "sources": [{"id", "name", "group"}]}"""
+    """r: kind, question, model, source, reason, note, answer {"text", "sources": [{"id", "name", "group", "pages"}]}"""
     pipeline = pipelines[r["kind"]]
     source, reason, question = str(r["source"]), str(r["reason"]), str(r["question"]).strip()
     if reason not in pipeline.FLAG_REASONS:
@@ -69,10 +69,10 @@ def outcome(items, r, pipelines):
         if o["kind"] == r["kind"] and o["question"] == str(r["question"]).strip():
             same = pipelines[o["kind"]].same_outlet(o["source"])
             if o["source"] in r["exclude"]:
-                old = {s["id"] for s in o["before"]["sources"]}
+                old = {s["name"] for s in o["before"]["sources"]}
                 o["after"] = {**after, "model": str(r["model"]), "time": _now(),
                               "gone": not any(s["id"] in same for s in after["sources"]),
-                              "new": list(dict.fromkeys(s["name"] for s in after["sources"] if s["id"] not in old))}
+                              "new": list(dict.fromkeys(s["name"] for s in after["sources"] if s["name"] not in old))}
 
 
 def decide(items, r, pipelines):
@@ -91,7 +91,10 @@ def remove(items, r, pipelines):
 
 
 def _answer(a):
-    return {"text": str(a["text"]), "sources": [{k: str(s[k]) for k in ("id", "name", "group")} for s in a["sources"]]}
+    """What we keep of an answer. The pages are for the person who compares it with the source."""
+    return {"text": str(a["text"]), "sources": [
+        {**{k: str(s[k]) for k in ("id", "name", "group")},
+         "pages": [{"url": str(p["url"]), "title": str(p.get("title") or "")} for p in s.get("pages", [])]} for s in a["sources"]]}
 
 
 def _now():

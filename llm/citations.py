@@ -31,11 +31,12 @@ def clean_url(url):
     return urlunsplit((parts.scheme, parts.netloc, parts.path, query, fragment))
 
 
-def number_citations(reply, keep=lambda domain: True):
+def number_citations(reply, keep=lambda domain: True, outlet=lambda domain: domain):
     """reply is what ask() returned. Returns (text, sources).
 
     sources is a list of {"id": domain, "cited": n, "pages": [{"url", "title", "quote"}]}.
     keep(domain) can refuse a source: its citations are removed from the text.
+    outlet(domain) says whose address it is. bbc.com and bbc.co.uk become one source, with the first address as id.
     """
     known = {}
     for c in reply["citations"]:
@@ -51,7 +52,7 @@ def number_citations(reply, keep=lambda domain: True):
         domain = to_domain(url)
         if not keep(domain):
             return ""
-        source = next((s for s in sources if s["id"] == domain), None)
+        source = next((s for s in sources if outlet(s["id"]) == outlet(domain)), None)
         if not source:
             source = {"id": domain, "pages": []}
             sources.append(source)

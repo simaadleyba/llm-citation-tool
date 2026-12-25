@@ -106,9 +106,9 @@ def contest(before, run, reasons):
 
 
 def changes(a, b):
-    old, new = [s["id"] for s in a["sources"]], [s["id"] for s in b["sources"]]
-    return {"kept": [d for d in new if d in old], "gone": [d for d in old if d not in new],
-            "new": [d for d in new if d not in old], "verdict": [a["verdict"], b["verdict"]]}
+    old, new = [{s["name"]: s["id"] for s in x["sources"]} for x in (a, b)]  # by name: an outlet can have two addresses
+    return {"kept": [d for n, d in new.items() if n in old], "gone": [d for n, d in old.items() if n not in new],
+            "new": [d for n, d in new.items() if n not in old], "verdict": [a["verdict"], b["verdict"]]}
 
 
 # ---- sharing some of them ----

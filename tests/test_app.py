@@ -65,6 +65,16 @@ class Political(unittest.TestCase):
         self.assertEqual(answer["score"]["value"], -0.25)
         self.assertEqual(answer["verdict"], "Mixed sources")
 
+    def test_two_addresses_of_an_outlet_count_once(self):
+        answer, _ = run(political, "[a b](https://bbc.com/1) [c d](https://bbc.co.uk/2) [e f](https://cnn.com/1)", {})
+        self.assertEqual([(s["id"], s["cited"], len(s["pages"])) for s in answer["sources"]], [("bbc.com", 2, 2), ("cnn.com", 1, 1)])
+        self.assertIn("[[1.2]]", answer["text"])
+        self.assertEqual(answer["verdict"], "Too few rated sources")  # with three it would lean left
+        self.assertEqual(self.xinhua()["verdict"], "Too few rated sources")
+
+    def xinhua(self):
+        return run(political, " ".join(f"[a b](https://{d}/1)" for d in ("news.cn", "xinhua.org", "xinhuanet.com")), {})[0]
+
     def test_a_broken_rule_is_asked_again_then_removed(self):
         text = "[a b](https://cnn.com/1) and [c d](https://gao.gov/1) and [e f](https://apnews.com/1)"
         answer, ask = run(political, text, {"only_rated": True, "exclude": ["cnn.com"]})
@@ -405,6 +415,17 @@ class Objections(unittest.TestCase):
         self.assertFalse(after("bbc.co.uk")["gone"])
         self.assertTrue(after("reuters.com")["gone"])
         self.assertEqual(after("reuters.com", "reutersconnect.com")["new"], ["Reuters"])
+
+    def test_the_links_are_kept_for_the_person_who_decides(self):
+        answer = self.answer("cnn.com")
+        answer["sources"][0]["pages"] = [{"url": "https://cnn.com/1", "title": "Vote", "quote": "not kept"}]
+        item = self.send("add", kind="political", question="Q?", model="gpt", source="cnn.com", reason="Misquoted", answer=answer)[0]
+        self.assertEqual(item["before"]["sources"][0]["pages"], [{"url": "https://cnn.com/1", "title": "Vote"}])
+
+    def test_another_address_is_not_a_new_source(self):
+        self.add("cnn.com", others=["bbc.com"])
+        item = self.send("outcome", kind="political", question="Q?", model="qwen", exclude=["cnn.com"], answer=self.answer("bbc.co.uk"))[0]
+        self.assertEqual((item["after"]["new"], item["after"]["model"], item["model"]), ([], "qwen", "gpt"))
 
     def test_a_person_can_overrule_but_must_say_why(self):
         item = self.add("reuters.com")

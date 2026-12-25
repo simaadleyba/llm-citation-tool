@@ -81,7 +81,7 @@ def ask_with_rules(model, question, lines, history, allows, name_of, allow=None,
     if bad:
         yield show.working("Looking for the same facts in other sources")
         reply, repairs = repair(reply, question, lines, allows, name_of, allow, block, language, banned, calls)
-    text, sources = number_citations(reply, keep=allows)
+    text, sources = number_citations(reply, keep=allows, outlet=name_of)
     return {"text": text, "sources": sources, "searches": list(dict.fromkeys(searches)), "tries": tries,
             "repairs": repairs, "error": error, "calls": calls}
 
