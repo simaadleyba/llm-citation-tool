@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 from dotenv import load_dotenv
 
 import objections
+import runs
 from llm import show
 from llm.models import MODELS, ready, small_model
 from llm.small_jobs import LANGUAGES, classify
@@ -88,7 +89,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         try:
-            for event in respond(request):
+            for event in runs.record(request, respond(request)):
                 self.wfile.write(json.dumps(event, ensure_ascii=False).encode() + b"\n")
                 self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError):

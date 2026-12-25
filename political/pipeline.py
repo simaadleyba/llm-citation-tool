@@ -22,11 +22,17 @@ ADFONTES_MIDDLE = 6  # Ad Fontes runs from -42 to +42 in seven steps, so the mid
 # Switches on the Political settings page. An "on" switch arrives in options[id].
 SETTINGS = [{"id": "only_rated", "title": "Rated sources only", "short": "Rated only", "in_chat": True,
              "text": "Only use outlets we have a leaning rating for."}]
+# With "choices" it is a row of buttons instead, and options[id] is the chosen value. See lean below.
 ACTIONS = []  # extra buttons under an answer; see medical/pipeline.py for examples
 FLAG_REASONS = ["Unreliable", "One-sided", "Misquoted"]
 
 with open(Path(__file__).with_name("outlets.csv"), encoding="utf-8", newline="") as f:
     OUTLETS = {row["domain"]: row for row in csv.DictReader(f)}
+
+
+def usable():
+    """The outlets for "rated only" and "one side only". French ones only fit French questions."""
+    return [d for d in OUTLETS if group_of(d) != "unrated" and OUTLETS[d]["country"] != "FR"]
 
 
 def group_of(domain):
@@ -98,6 +104,16 @@ def review(domain, reason, sources):
     return "accepted", f"{name} is rated {group} ({row['rated_by']}), and the answer had other {group} sources."
 
 
+def _lean_setting():
+    count = {g: len({name_of(d) for d in usable() if group_of(d) == g}) for g in SIDE}
+    return {"id": "lean", "title": "Sources by leaning",
+            "text": "Only use outlets rated on one side. We can use " + ", ".join(f"{n} {g}" for g, n in count.items()) + " outlets.",
+            "choices": [{"id": "", "label": "All"}, *({"id": g, "label": g.capitalize(), "said": f"{g} sources only"} for g in SIDE)]}
+
+
+SETTINGS.append(_lean_setting())
+
+
 def known_sources():
     """The list behind the "choose a source" dropdown."""
     return [{"id": d, "name": r["name"] or d, "group": group_of(d), "about": r["type"],
@@ -112,16 +128,18 @@ def run(question, model, options):
     only_rated, only_preferred = options.get("only_rated"), options.get("only_preferred") and prefer
 
     # 1. the prompt
-    allowed = None
-    if only_preferred:
-        allowed = [d for d in prefer if not only_rated or group_of(d) != "unrated"]
-    elif only_rated:
-        allowed = [d for d in OUTLETS if group_of(d) != "unrated" and OUTLETS[d]["country"] != "FR"]
+    lean = options.get("lean") if options.get("lean") in SIDE else ""
+    allowed, rule = None, " ".join(x for x in ["preferred" if only_preferred else "", lean] if x) or "rated"
+    rule = f"{rule.capitalize()} sources only"
+    if only_preferred or lean or only_rated:  # they can be combined
+        allowed = [d for d in (prefer if only_preferred else usable())
+                   if (not lean or group_of(d) == lean) and (not only_rated or group_of(d) != "unrated")]
     if allowed is not None:
         allowed = [d for d in allowed if d not in exclude]
         if not allowed:
             raise ValueError("Your settings leave no source to search. Remove one and try again.")
-    lines = build_prompt(question, exclude, prefer, allowed, only_preferred)
+        prefer = [d for d in prefer if d in allowed]
+    lines = build_prompt(question, exclude, prefer, allowed, rule, only_preferred)
     yield show.step("Prepared the prompt", f"{len(lines) - 1} line{'s' * (len(lines) > 2)} added",
                     blocks=[show.prompt(lines)])
 
@@ -131,6 +149,7 @@ def run(question, model, options):
     result = yield from rules.ask_with_rules(
         model, question, lines, options.get("history", []), allows, name_of, allow=allowed, block=exclude,
         language=options.get("question_language", "en"))
+    yield {"calls": result["calls"]}  # for the run log
     text, sources, broken = result["text"], result["sources"], result["tries"][-1]
     filtered = MODELS[model]["can_filter"] and (allowed or exclude)
     yield show.step(f"Asked {name}{' twice' if len(result['tries']) > 1 else ''}", "with web search", by=name, blocks=[
@@ -142,14 +161,14 @@ def run(question, model, options):
     yield show.step("Collected the sources", f"{total} citations, {len(sources)} outlets", blocks=[
         show.table(["Outlet", "Page", "Times cited"],
                    [[name_of(s["id"]), "\n".join(p["url"] for p in s["pages"]), f"×{s['cited']}"] for s in sources])])
-    if exclude or allowed is not None:
+    wanted = [] if only_preferred else prefer  # with "preferred only" there is nothing else to use
+    if exclude or wanted or allowed is not None:
         rows = [[f"Do not use {name_of(d)} ({d})", "It came back, so we removed it" if d in broken else "Not used"]
                 for d in exclude]
         if allowed is not None:
             extra = [d for d in broken if d not in exclude]
-            rule = "Only preferred sources" if only_preferred else "Only rated sources"
             rows.append([rule, f"Removed {', '.join(extra)}" if extra else "Followed"])
-        yield rules.report(result, rows)
+        yield rules.report(result, rows + rules.prefer_rows(wanted, sources, name_of))
 
     # 4. the ratings
     for s in sources:
@@ -177,7 +196,8 @@ def run(question, model, options):
 
     yield show.answer(
         text=text, sources=sources, groups=GROUPS, verdict=verdict, group=group,
-        note=rules.note(result),
+        note=" ".join(x for x in [f"You asked for {lean} sources only, so this leaning is your choice, not the model's."
+                                  if lean else "", rules.note(result, wanted, name_of)] if x),
         prompts=[{"label": "", "lines": lines}],
         score={"value": value, "low": -1, "high": 1, "text": f"Score {signed}", "low_label": "−1 all left",
                "high_label": "+1 all right",
@@ -185,7 +205,7 @@ def run(question, model, options):
         if rated >= MIN_RATED else None)
 
 
-def build_prompt(question, exclude, prefer, allowed, only_preferred):
+def build_prompt(question, exclude, prefer, allowed, rule, only_preferred):
     def names(domains):
         outlets = {}
         for d in domains:
@@ -196,10 +216,9 @@ def build_prompt(question, exclude, prefer, allowed, only_preferred):
     if exclude:
         lines.append(show.line(rules.exclude_line(names(exclude)), "Your excluded sources", "red"))
     if allowed is not None:
-        why = "Preferred sources only" if only_preferred else "Rated sources only"
-        lines.append(show.line(f"Only search and cite these sources: {names(allowed)}.", why, "green"))
+        lines.append(show.line(rules.only_line(names(allowed)), rule, "green"))
     if prefer and not only_preferred:
-        lines.append(show.line(f"Prefer these sources where they are relevant: {names(prefer)}.",
+        lines.append(show.line(rules.prefer_line(names(prefer)),
                                "Your preferred sources", "green"))
     return lines
 

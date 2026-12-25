@@ -144,6 +144,8 @@ def run(question, model, options):
         show.items(r["searches"] or ["The model did not share its searches"],
                    f"It searched the web for{f' ({LANGUAGES[l]})' if len(replies) > 1 else ''}") for l, r in replies.items()])
 
+    yield {"calls": [{**call, "language": l} for l, r in replies.items() for call in r["calls"]]}  # for the run log
+
     # 4. the sources and your checks
     answers = {}
     for l, reply in replies.items():
@@ -172,17 +174,18 @@ def run(question, model, options):
             [s["name"], s["pages"][0]["quote"] or "–", {"text": colors[s["group"]]["label"], "color": colors[s["group"]]["color"]}]
             for s in everything])])
 
-    if exclude or allow:
+    wanted = [] if allow else options.get("prefer", [])
+    if exclude or allow or wanted:
         for l, reply in replies.items():
             broken = reply["tries"][-1]
             rows = [[f"Do not use {name_of(d)}", "It came back, so we removed it" if d in broken else "Not used"] for d in exclude]
             if allow:
                 extra = [d for d in broken if d not in exclude]
                 rows.append(["Only preferred sources", f"Removed {', '.join(extra)}" if extra else "Followed"])
-            yield rules.report(reply, rows)
+            yield rules.report(reply, rows + rules.prefer_rows(wanted, reply["sources"], name_of))
 
     # 5. the answer
-    results = {l: finished(t, s, l, prompts[l], rules.note(replies[l])) for l, (t, s) in answers.items()}
+    results = {l: finished(t, s, l, prompts[l], rules.note(replies[l], wanted, name_of)) for l, (t, s) in answers.items()}
     also = None
     if len(results) > 1:
         also = {"label": LANGUAGES[language], "other_label": LANGUAGES[other],
@@ -201,8 +204,8 @@ def build_prompt(asked, original, language, options):
     if options.get("exclude"):
         lines.append(show.line(rules.exclude_line(names(options["exclude"])), "Your excluded sources", "red"))
     if options.get("prefer"):
-        start = "Only search and cite these sources" if options.get("only_preferred") else "Prefer these sources where they are relevant"
-        lines.append(show.line(f"{start}: {names(options['prefer'])}.", "Your preferred sources", "green"))
+        write = rules.only_line if options.get("only_preferred") else rules.prefer_line
+        lines.append(show.line(write(names(options["prefer"])), "Your preferred sources", "green"))
     return lines
 
 

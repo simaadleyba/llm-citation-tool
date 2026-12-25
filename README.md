@@ -38,6 +38,9 @@ llm/           shared by both parts
 political/     pipeline.py + outlets.csv, the leaning database
 medical/       pipeline.py + sources.csv, the starter
 objections.py  saves objections to a source, and reviews them
+runs.py        saves every question and answer to data/runs.jsonl
+samples/       example runs, as .csv and .jsonl
+notebooks/     the political part step by step, with outputs (needs: pip install notebook)
 tests/         quick checks that call no model: python -m unittest
 ```
 
@@ -56,7 +59,7 @@ the two pipeline files, so you can change them without touching `ui/`.
 
 ## Source rules
 
-Users can exclude or prefer sources, or allow only rated ones. `llm/rules.py` makes both parts follow this:
+Users can exclude or prefer sources, or allow only rated ones or one side (left, center or right). `llm/rules.py` makes both parts follow this:
 
 1. The rule is written into the prompt. GPT and Claude also get it as a filter on the search itself.
 2. The answer is checked. If a ruled-out source came back, the model sees the parts that relied on it
@@ -66,6 +69,9 @@ Users can exclude or prefer sources, or allow only rated ones. `llm/rules.py` ma
 
 The answer never shows a ruled-out source. What relied on it is rewritten from the other source, or replaced by a
 short remark that it could not be confirmed. The kitchen shows what was replaced and why.
+
+A preferred source is searched first, but a model can still miss it, and some sites block some models: Reuters cannot
+be reached by Claude, and GPT found nothing there either. The answer then says that the source was not used.
 
 Excluding one address of an outlet in `political/outlets.csv` excludes all of them (bbc.com and bbc.co.uk).
 
@@ -85,9 +91,24 @@ also shown when the same source appears under another question. A rejected one d
 
 The review is simulated. The person is one of us, so it is not independent.
 
+## The run log
+
+Every question adds one line to `data/runs.jsonl`: the question, the rules, every prompt with the raw reply, the
+kitchen steps, the sources and the answer. Asking again adds a new line that points to the earlier one:
+
+| Field | Meaning |
+| --- | --- |
+| `rerun_of` | id of the run before it, or null |
+| `contest` | what the user changed before asking again, with reasons and objections. Null if nothing changed |
+| `changes` | sources kept, gone and new, and the verdict before and after |
+| `calls` | each prompt, which model got it, and what it wrote back |
+
+Git ignores the file, because it holds whatever was asked on this computer.
+To share some runs, copy them to [samples/](samples/README.md) with `python runs.py samples/political ID ID`.
+
 ## Good to know
 
-- Chats are saved in your browser only. Objections are saved in `data/` on your computer.
+- Chats are saved in your browser only. Objections and the run log are saved in `data/` on your computer.
 - The server listens on your own computer only. Do not put it online: anyone could spend your API credit.
 - The kitchen (Settings > Kitchen) shows every step behind an answer. It is the best place to look when
   something seems off.

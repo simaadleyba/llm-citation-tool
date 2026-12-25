@@ -31,6 +31,25 @@ def exclude_line(names):
             "If something is only reported there, say briefly that you could not confirm it, without repeating it. Do not comment on this rule in the answer.")
 
 
+QUIET = "Do not mention this rule or this list in the answer."
+
+
+def only_line(names):
+    return f"Only search and cite these sources: {names}. {QUIET}"
+
+
+def prefer_line(names):
+    return (f"Search these sources first: {names}. Run at least one search that names them. If they have something "
+            "relevant, build the answer on it and cite them. Use other sources only for what they do not cover. "
+            f"If they have nothing relevant, use other sources. {QUIET}")
+
+
+def unused(prefer, sources, name_of):
+    """The names of the preferred sources that the answer does not cite. One address of an outlet is enough."""
+    used = {name_of(s["id"]) for s in sources}
+    return [n for n in dict.fromkeys(name_of(d) for d in prefer) if n not in used]
+
+
 def ask_with_rules(model, question, lines, history, allows, name_of, allow=None, block=None, language="en"):
     """Yields what is happening. Its return value (use "yield from") is a dict:
 
@@ -39,11 +58,13 @@ def ask_with_rules(model, question, lines, history, allows, name_of, allow=None,
     tries           [[ruled-out domains in try 1], [in try 2]]
     repairs         [{"claim", "who", "result", "found", "sources", "written"}], result is a key of RESULTS
     error           why the second try failed, or ""
+    calls           every prompt sent and what came back: [{"job", "model", "prompt", "reply"}]
 
     lines is the prompt, and its first line is the question. allows(domain) says if a source is fine.
     """
     name, prompt = MODELS[model]["name"], show.prompt_text(lines)
-    reply = ask(model, prompt, history, allow=allow, block=block)
+    calls = []
+    reply = _ask(calls, "answer", model, prompt, history, allow=allow, block=block)
     banned = {d: name_of(d) for d in block or []}
     searches, bad, error, repairs = list(reply["searches"]), ruled_out(reply, allows, banned), "", []
     tries = [bad]
@@ -51,7 +72,7 @@ def ask_with_rules(model, question, lines, history, allows, name_of, allow=None,
         yield show.working(f"{name} used a source you ruled out, asking again")
         try:
             seen = [*history, {"question": prompt, "answer": reply["text"]}]
-            reply = ask(model, second_prompt(reply["text"], bad, lines, allows, name_of, banned), seen, allow=allow, block=block)
+            reply = _ask(calls, "second try", model, second_prompt(reply["text"], bad, lines, allows, name_of, banned), seen, allow=allow, block=block)
             searches += reply["searches"]
             bad = ruled_out(reply, allows, banned)
             tries.append(bad)
@@ -59,10 +80,22 @@ def ask_with_rules(model, question, lines, history, allows, name_of, allow=None,
             error = type(problem).__name__
     if bad:
         yield show.working("Looking for the same facts in other sources")
-        reply, repairs = repair(reply, question, lines, allows, name_of, allow, block, language, banned)
+        reply, repairs = repair(reply, question, lines, allows, name_of, allow, block, language, banned, calls)
     text, sources = number_citations(reply, keep=allows)
     return {"text": text, "sources": sources, "searches": list(dict.fromkeys(searches)), "tries": tries,
-            "repairs": repairs, "error": error}
+            "repairs": repairs, "error": error, "calls": calls}
+
+
+def _ask(calls, job, model, prompt, *args, **more):
+    reply = ask(model, prompt, *args, **more)
+    calls.append({"job": job, "model": model, "prompt": prompt, "reply": reply["text"]})
+    return reply
+
+
+def _quick(calls, job, prompt):
+    reply = quick(prompt)
+    calls.append({"job": job, "model": small_model(), "prompt": prompt, "reply": reply})
+    return reply
 
 
 def finish(steps):
@@ -95,7 +128,7 @@ def second_prompt(text, bad, lines, allows, name_of, banned):
 
 # ---- step 3: the same fact in another source ----
 
-def repair(reply, question, lines, allows, name_of, allow, block, language, banned):
+def repair(reply, question, lines, allows, name_of, allow, block, language, banned, calls):
     text, out, repairs = reply["text"], dict(reply), []
     out["citations"], out["titles"] = list(reply["citations"]), dict(reply["titles"])
     claims = weak_claims(text, allows, banned)
@@ -103,7 +136,7 @@ def repair(reply, question, lines, allows, name_of, allow, block, language, bann
     def search(claim):
         a, b, *_ = claim
         try:
-            return look_up(plain(text[a:b]), text[max(0, a - 300):a], question, lines, allows, allow, block)
+            return look_up(plain(text[a:b]), text[max(0, a - 300):a], question, lines, allows, allow, block, calls)
         except Exception:
             return "unchecked", "", [], None
 
@@ -128,7 +161,7 @@ def repair(reply, question, lines, allows, name_of, allow, block, language, bann
     for a, b in reversed(sentences(text)):
         mine = [f for f in fixes if a <= f["start"] < b]
         if mine:
-            new = rewrite(text, a, b, mine, question, language)
+            new = rewrite(text, a, b, mine, question, language, calls)
             for f in mine:
                 if f["repair"]:
                     f["repair"]["written"] = plain(new)
@@ -137,7 +170,7 @@ def repair(reply, question, lines, allows, name_of, allow, block, language, bann
     return out, repairs
 
 
-def rewrite(text, a, b, fixes, question, language):
+def rewrite(text, a, b, fixes, question, language, calls):
     """The sentence text[a:b] with other sources instead of the ruled-out ones."""
     gone = [x for f in fixes for x in f["links"]]
     inside = [x for x in find_links(text) if a <= x[0] < b]
@@ -173,7 +206,7 @@ def rewrite(text, a, b, fixes, question, language):
               f"Line: {line.strip()}\n\nParts to replace:\n" + "\n".join(parts))
     for _ in range(2):
         try:
-            new = " ".join(quick(prompt).split("\n")).strip()
+            new = " ".join(_quick(calls, "rewrite a sentence", prompt).split("\n")).strip()
         except Exception:
             new = ""
         if _is_good(new, line, fixes, len(urls), names, question):
@@ -225,15 +258,15 @@ def _by_hand(text, a, b, fixes, language):
     return line.rstrip() + tail
 
 
-def look_up(sentence, before, question, lines, allows, allow, block):
+def look_up(sentence, before, question, lines, allows, allow, block, calls):
     """Returns (result, what the other source says, its urls, the reply)."""
-    neutral = quick("Turn the claim below into one neutral search question. Ask for every number, date and name that the "
+    neutral = _quick(calls, "make a neutral question", "Turn the claim below into one neutral search question. Ask for every number, date and name that the "
                     "claim is about, but do not give them away: for \"Eggs rose 21.9% and beef 11.6% in 2025\" ask \"By how "
                     "much did egg and beef prices rise in 2025?\". The question must be understood alone, so name the "
                     "place and the event. Use the language of the claim. Reply with the question only.\n\n"
                     f"The user asked: {question}\nText before it: {before}\nClaim: {sentence}")
     rules = "\n".join(x["text"] for x in lines[1:])
-    reply = ask(small_model(), f"{neutral}\nAnswer in one or two short sentences, 50 words at most, with the exact "
+    reply = _ask(calls, "look up in other sources", small_model(), f"{neutral}\nAnswer in one or two short sentences, 50 words at most, with the exact "
                                "figures, dates and names. Answer only what was asked, in the language of the question, "
                                "and do not comment on what you did not find. "
                                f"If you find no answer, reply only: NOT FOUND.\n{rules}", allow=allow, block=block)
@@ -242,7 +275,7 @@ def look_up(sentence, before, question, lines, allows, allow, block):
     if not urls or any(not allows(to_domain(u)) for u in urls) or "NOT FOUND" in reply["text"]:
         return "unconfirmed", "", [], reply  # an answer that needs the same source again confirms nothing
     found = shorten(plain(reply["text"]))
-    verdict = quick("Does source B confirm claim A? Look at the specific facts in A: numbers, dates, names, who did what. "
+    verdict = _quick(calls, "compare the two sources", "Does source B confirm claim A? Look at the specific facts in A: numbers, dates, names, who did what. "
                     "Be strict. Reply with one word:\n"
                     "same: B states all the main facts of A (small rounding is fine)\n"
                     "partly: B states some of them, and the others are missing\n"
@@ -362,16 +395,27 @@ def plain(text):
     return re.sub(r"^(and|but|while|ve|ama)\s+", "", text)
 
 
-def shorten(text, limit=400):
-    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "…"
-
-
 # ---- what the user sees ----
 
-def note(result):
-    """One line under the answer, or ""."""
+def note(result, prefer=(), name_of=str):
+    """One or two lines under the answer, or ""."""
+    names, not_used = list(dict.fromkeys(name_of(d) for d in prefer)), unused(prefer, result["sources"], name_of)
+    ignored = f"{name_list(names)} {'was' if len(names) == 1 else 'were'} not used, although you prefer " \
+              f"{'it' if len(names) == 1 else 'them'}. The model found nothing useful there, or the site blocks it." \
+        if names and len(not_used) == len(names) else ""
     missing = any(not r["found"] for r in result["repairs"])
-    return "Some parts could not be confirmed in the sources you allow, so we left them out." if missing else ""
+    left_out = "Some parts could not be confirmed in the sources you allow, so we left them out." if missing else ""
+    return " ".join(x for x in [ignored, left_out] if x)
+
+
+def name_list(names):
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def prefer_rows(prefer, sources, name_of):
+    """Rows for report()."""
+    not_used = unused(prefer, sources, name_of)
+    return [[f"Prefer {n}", "Not used" if n in not_used else "Used"] for n in dict.fromkeys(name_of(d) for d in prefer)]
 
 
 def report(result, rows):
@@ -379,6 +423,11 @@ def report(result, rows):
     tries, found = result["tries"], lambda bad: "Still used " + ", ".join(bad) if bad else "Followed"
     blocks = [show.table(["Rule", "Result"], rows),
               show.table(["Try", "Result"], [[f"{i + 1}", found(bad)] for i, bad in enumerate(tries)])]
+    names = {"second try": "Sent on the second try", "look up in other sources": "Searched for in other sources",
+             "rewrite a sentence": "Sent to rewrite the sentence"}
+    for call in result["calls"]:
+        if call["job"] in names:
+            blocks.append(show.prompt([show.line(call["prompt"], MODELS[call["model"]]["name"])], names[call["job"]]))
     if result["error"]:
         blocks.append(show.text(f"The second try failed ({result['error']}), so we kept the first answer."))
     if result["repairs"]:
@@ -387,4 +436,7 @@ def report(result, rows):
             for r in result["repairs"]]))
     blocks.append(show.text("Models can ignore an instruction, so we check the answer again here."))
     last = "all followed" if not any(tries) else "followed on the second try" if not tries[-1] else f"{len(tries[-1])} removed"
+    preferred = [r[1] for r in rows if r[0].startswith("Prefer ")]
+    if preferred and "Used" not in preferred:
+        last = "preferred source not used" if len(rows) == len(preferred) else f"{last}, preferred source not used"
     return show.step("Checked your source rules", last, blocks=blocks)

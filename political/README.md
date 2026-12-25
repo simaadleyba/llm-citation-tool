@@ -31,7 +31,7 @@ below −6 is left, above +6 is right. French outlets use the FrIdéo dataset.
 
 ## Limits
 
-- Outside France, 25 outlets are rated: 17 left, 6 center and 2 right. "Rated sources only" therefore pulls
-  answers to the left until more center and right outlets are added.
+- Outside France, 52 outlets are rated: 27 left, 13 center and 12 right. "Rated sources only" can therefore still
+  pull answers to the left. [RATINGS_ADDED.md](RATINGS_ADDED.md) lists the 27 that we added last, with links.
 - Most other websites show as "Unrated". That says nothing about their quality.
 - A leaning describes an outlet, not a single article.

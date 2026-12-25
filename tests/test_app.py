@@ -1,5 +1,6 @@
 """Quick checks without calling any model:  python -m unittest"""
 
+import csv
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,6 +8,7 @@ from unittest.mock import patch
 
 import app
 import objections
+import runs
 from llm import rules
 from llm.citations import number_citations, quote_link, to_domain
 from medical import pipeline as medical
@@ -166,6 +168,10 @@ class SourceRules(unittest.TestCase):
         self.assertIn("BBC (bbc.com, bbc.co.uk)", ask.call_args_list[0].args[1])
         self.assertEqual(answer["sources"], [])
 
+    def test_a_long_text_is_cut_after_a_whole_sentence(self):
+        self.assertEqual(rules.shorten("Prices rose by a lot in the whole country last year. " * 20)[-10:], "last year.")
+        self.assertEqual(rules.shorten("Short"), "Short")
+
     def test_sentences(self):
         ok = lambda d: d != "cnn.com"
         weak = lambda text: [rules.plain(text[a:b]) for a, b, *_ in rules.weak_claims(text, ok)]
@@ -189,6 +195,122 @@ class SourceRules(unittest.TestCase):
         answer, _ = run(political, text, {"exclude": ["cnn.com"]})
         mark = "This part could not be confirmed in other sources."
         self.assertEqual(answer["text"], f"{mark}\n\n| a | b |\n|---|---|\n| x | {mark} |")
+
+
+class Leaning(unittest.TestCase):
+    def test_only_one_side_is_searched(self):
+        answer, ask = run(political, "A [a b](https://foxnews.com/1). B [c d](https://cnn.com/1).", {"lean": "right"})
+        prompt = ask.call_args_list[0].args[1]
+        self.assertIn("Only search and cite these sources: Fox News", prompt)
+        self.assertNotIn("CNN", prompt)
+        self.assertNotIn("Le Figaro", prompt)
+        self.assertEqual([s["id"] for s in answer["sources"]], ["foxnews.com"])
+        self.assertIn("your choice", answer["note"])
+
+    def test_it_combines_with_the_other_rules(self):
+        _, ask = run(political, "A [a b](https://cnn.com/1).", {"lean": "left", "only_rated": True, "exclude": ["npr.org"]})
+        self.assertNotIn("NPR (npr.org),", ask.call_args_list[0].args[1].split("Only search")[1])
+        _, ask = run(political, "A [a b](https://cnn.com/1).", {"lean": "left", "prefer": ["cnn.com", "foxnews.com"], "only_preferred": True})
+        self.assertIn("Only search and cite these sources: CNN (cnn.com).", ask.call_args_list[0].args[1])
+        _, ask = run(political, "A [a b](https://cnn.com/1).", {"only_rated": True, "prefer": ["cnn.com", "gao.gov"], "only_preferred": True})
+        self.assertIn("Only search and cite these sources: CNN (cnn.com).", ask.call_args_list[0].args[1])
+        with self.assertRaises(ValueError):
+            run(political, "", {"lean": "left", "prefer": ["foxnews.com"], "only_preferred": True})
+
+
+class Prefer(unittest.TestCase):
+    def test_the_user_hears_if_a_preferred_source_was_not_used(self):
+        for pipeline, wanted in ((political, "bbc.com"), (medical, "cdc.gov")):
+            with self.subTest(pipeline=pipeline.__name__):
+                name = pipeline.name_of(wanted)
+                answer, ask = run(pipeline, "A [a b](https://apnews.com/1).", {"prefer": [wanted]})
+                self.assertIn(f"{name} was not used", answer["note"])
+                self.assertIn(f"Search these sources first: {name} ({wanted}", ask.call_args_list[0].args[1])
+                self.assertEqual(ask.call_count, 1)
+                answer, _ = run(pipeline, f"A [a b](https://{wanted}/1).", {"prefer": [wanted, "apnews.com"]})
+                self.assertNotIn("not used", answer["note"])
+
+    def test_another_address_of_the_outlet_counts(self):
+        answer, _ = run(political, "A [a b](https://www.bbc.co.uk/1).", {"prefer": ["bbc.com"]})
+        self.assertEqual(answer["note"], "")
+
+    def test_the_kitchen_shows_it(self):
+        with patch("llm.rules.ask", return_value=reply("A [a b](https://apnews.com/1).")):
+            events = list(political.run("Q?", "gpt", {"prefer": ["reuters.com"]}))
+        step = next(e["step"] for e in events if e.get("step", {}).get("title") == "Checked your source rules")
+        self.assertEqual(step["note"], "preferred source not used")
+        self.assertIn(["Prefer Reuters", "Not used"], step["blocks"][0]["rows"])
+
+
+class Runs(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        for name in ("runs", "objections"):  # never touch the real files
+            change = patch(f"{name}.FILE", Path(folder.name) / "data" / name)
+            change.start()
+            self.addCleanup(change.stop)
+
+    def go(self, text, options=None, **more):
+        request = {"question": "Q?", "model": "gpt", "kind": "political", "options": {"political": options or {}}, **more}
+        with patch("llm.rules.ask", return_value=reply(text)), patch("app.classify", return_value=("political", "en", "p", "r")), \
+                patch("llm.rules.quick", return_value="x"), patch("llm.rules.small_model", return_value="deepseek"):
+            return list(runs.record(request, app.respond(request)))
+
+    def test_a_run_and_its_rerun_are_two_linked_lines(self):
+        first = self.go("One [a b](https://cnn.com/1). Two [c d](https://apnews.com/1).")[0]["run"]
+        events = self.go("Two [c d](https://apnews.com/1).", {"exclude": ["cnn.com"]}, rerun_of=first, reasons={"cnn.com": "One-sided"})
+        a, b = runs.load()
+        self.assertEqual((a["id"], a["rerun_of"], a["contest"]), (first, None, None))
+        self.assertEqual(b["rerun_of"], first)
+        self.assertEqual(b["contest"]["changed"], {"exclude": {"added": ["cnn.com"], "removed": []}})
+        self.assertEqual(b["contest"]["reasons"], {"cnn.com": "One-sided"})
+        self.assertEqual((b["changes"]["gone"], b["changes"]["kept"]), (["cnn.com"], ["apnews.com"]))
+        self.assertIn("Do not use", b["calls"][0]["prompt"])
+        self.assertNotIn("Do not use", a["calls"][0]["prompt"])
+        self.assertFalse(any("calls" in e for e in events))  # the screen does not need them
+
+    def test_every_call_is_kept(self):
+        self.go(CNN, {"exclude": ["cnn.com"]})
+        run_, = runs.load()
+        jobs = [c["job"] for c in run_["calls"]]
+        self.assertEqual(jobs[:2], ["answer", "second try"])
+        self.assertIn("make a neutral question", jobs)
+        checked = next(s for s in run_["steps"] if s["title"] == "Checked your source rules")
+        self.assertIn("Sent on the second try", [b.get("label") for b in checked["blocks"]])
+
+    def test_a_repeat_without_changes_is_no_contest(self):
+        first = self.go("Two [c d](https://apnews.com/1).")[0]["run"]
+        self.go("Two [c d](https://apnews.com/1).", rerun_of=first)
+        self.assertIsNone(runs.load()[1]["contest"])
+
+    def test_export_adds_the_run_that_was_repeated(self):
+        first = self.go("One [a b](https://cnn.com/1).")[0]["run"]
+        again = self.go("Two [c d](https://apnews.com/1).", {"exclude": ["cnn.com"]}, rerun_of=first)[0]["run"]
+        self.go("Private question")
+        path = runs.FILE.parent / "out" / "political"
+        self.assertEqual([r["id"] for r in runs.export(path, [again])], [first, again])
+        with open(f"{path}.csv", encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual([r["contest"] for r in rows], ["", "exclude cnn.com"])
+        self.assertEqual((rows[1]["gone"], rows[1]["new"], rows[1]["left"]), ("cnn.com", "apnews.com", "1"))
+        with self.assertRaises(SystemExit):
+            runs.export(path, ["nope"])
+
+    def test_a_damaged_line_does_not_cost_the_others(self):
+        first = self.go("One [a b](https://cnn.com/1).")[0]["run"]
+        with open(runs.FILE, "a", encoding="utf-8") as f:
+            f.write('{"id": "half\n')
+        with patch("builtins.print"):
+            self.go("Two [c d](https://apnews.com/1).", {"exclude": ["cnn.com"]}, rerun_of=first)
+            self.assertEqual([r["rerun_of"] for r in runs.load()], [None, first])
+
+    def test_failed_and_stopped_runs_are_kept_too(self):
+        with self.assertRaises(ValueError):
+            self.go("", question="")
+        steps = runs.record({"question": "Q?", "model": "gpt"}, iter([{"working": "x"}, {"working": "y"}]))
+        next(steps), next(steps), steps.close()
+        self.assertEqual([r["status"] for r in runs.load()], ["failed", "stopped"])
 
 
 class Objections(unittest.TestCase):

@@ -54,6 +54,14 @@ texts side by side, tables, lists and formulas.
 `options` holds what the user switched on: `exclude`, `prefer`, `only_preferred`, `history`,
 `question_language`, plus one entry for each switch in `SETTINGS`.
 
+To keep the source rules and the run log working in your own `run()`, two things must stay:
+
+- Ask the model with `rules.ask_with_rules()` from `llm/rules.py`. It checks that excluded sources are really gone.
+- `yield {"calls": ...}` once, with the `calls` it returns. This saves the prompts and raw replies in `data/runs.jsonl`,
+  which you need for `samples/medical` and your notebook (see [samples/README.md](../samples/README.md)).
+
+The current `run()` does both, so copy those lines.
+
 ## Changing the screen from here
 
 - `GROUPS`: the columns of the chart. Colors: green, lime, pink, gray, blue, yellow, red.

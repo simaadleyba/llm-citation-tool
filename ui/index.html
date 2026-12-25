@@ -212,6 +212,7 @@ mark{color:inherit;padding:1px 3px;border-radius:3px;box-decoration-break:clone;
 .tag{margin-left:auto;font-size:14px;font-weight:500;min-height:30px;padding:0 10px;background:var(--up);border-radius:6px}.tag:hover{background:var(--hov)}
 .a .care,.turn .care{font-size:14px;color:var(--mute)}
 blockquote{margin:7px 0 6px;font-size:15px;line-height:1.55}
+.pick{margin:16px 0}#pbody .pick{padding:0 24px}.pick .hint{font-size:14px;color:var(--mute);margin:6px 0 0}
 .obj{margin-top:10px;padding:10px 12px;background:var(--up);border-radius:7px;font-size:14px;line-height:1.45}.obj b{font-weight:600}.obj .fld{height:40px;font-size:14px;margin:6px 0 8px;background:var(--bg);border-radius:7px}.obj p{margin:3px 0}.obj .lk{text-decoration:underline;text-underline-offset:3px;min-height:36px;font-size:14px}
 .ob{padding:12px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.45}.ob small{display:block;font-size:13px;color:var(--mute)}.ob form{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.ob form .fld{flex:1;min-width:180px;border-radius:7px}.ob select.fld{flex:0 0 auto;width:auto;min-width:0;color:inherit}
 .src .flag{color:var(--ink);font-weight:500;margin:5px 0 3px}
@@ -342,7 +343,7 @@ const bird=(s,c)=>px(S.kitchen?[...HAT,...BIRD]:BIRD,{h:'var(--hat)',o:'var(--ha
 
 /* ---------- state ---------- */
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
-const rulesBlank=()=>({ex:[],pref:[],only:false});
+const rulesBlank=()=>({ex:[],pref:[],only:false,on:{}});
 let C=null; // from /api/config
 let S={v:1,chats:[],cur:null,view:'chat',tab:'political',model:'claude',set:{},kitchen:false};
 let OB=[]; // objections, from /api/objections
@@ -357,9 +358,9 @@ const kin=d=>Object.values(C.kinds).flatMap(k=>k.sources).find(s=>s.id===d)?.sam
 const nameOf=d=>NAMES[d]||d,has=(r,k,d)=>r[k].some(x=>isRule(x,d));
 const knows=(d,k)=>K(k).sources.some(s=>s.id===d),fits=(d,k)=>knows(d,k)||!knows(d,other(k));
 const eff=(k=kindNow())=>{const a=S.set[k],L=local(),c={ex:[...L.ex],pref:L.pref.filter(x=>x.k===k||fits(x.d,k))}; // a rule in this chat wins over an "every chat" rule, and an excluded source stays excluded for every type
-  return{ex:[...c.ex,...a.ex.filter(x=>!has(c,'ex',x.d)&&!has(c,'pref',x.d))],pref:[...c.pref,...a.pref.filter(x=>!has(c,'pref',x.d)&&!has(c,'ex',x.d))],only:a.only||L.only,on:{...a.on}}};
+  return{ex:[...c.ex,...a.ex.filter(x=>!has(c,'ex',x.d)&&!has(c,'pref',x.d))],pref:[...c.pref,...a.pref.filter(x=>!has(c,'pref',x.d)&&!has(c,'ex',x.d))],only:a.only||L.only,on:{...a.on,...L.on}}};
 const options=(r,extra={})=>({exclude:[...new Set(r.ex.flatMap(x=>kin(x.d)))],prefer:r.pref.map(x=>x.d),only_preferred:r.only&&r.pref.length>0,...r.on,...extra});
-const key=r=>JSON.stringify([r.ex.map(x=>x.d).sort(),r.pref.map(x=>x.d).sort(),r.only&&r.pref.length>0,Object.keys(r.on).filter(k=>r.on[k]).sort()]);
+const key=r=>JSON.stringify([r.ex.map(x=>x.d).sort(),r.pref.map(x=>x.d).sort(),r.only&&r.pref.length>0,Object.keys(r.on).filter(k=>r.on[k]).sort().map(k=>[k,r.on[k]])]);
 const status=d=>{const r=eff();return has(r,'ex',d)?'ex':has(r,'pref',d)?'pref':''};
 const drop=(d,k)=>[S.set[k],local()].forEach(r=>{r.ex=r.ex.filter(x=>!isRule(x,d));r.pref=r.pref.filter(x=>!isRule(x,d))});
 const setRule=(d,list,where,k=kindNow())=>{drop(d,k);if(list)(where==='always'?S.set[k]:local())[list].push({d,why:'',k})};
@@ -367,9 +368,10 @@ const postOb=async body=>{try{const r=await fetch('/api/objections',{method:'POS
 const slim=a=>({text:a.text,sources:a.sources.map(s=>({id:s.id,name:s.name,group:s.group}))}),verdictOf=o=>o.decisions.at(-1);
 const sameSrc=(o,d)=>o.source===d||kin(d).includes(o.source);
 const pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`,cap=s=>s?s[0].toUpperCase()+s.slice(1):'';
-const sum=(r,k)=>[r.ex.length?`${pl(r.ex.length,'source')} excluded`:'',r.pref.length?(r.only?`only ${pl(r.pref.length,'preferred source')}`:`${r.pref.length} preferred`):'',...K(k).settings.filter(s=>r.on[s.id]).map(s=>s.title.toLowerCase())].filter(Boolean).join(', ');
+const sum=(r,k)=>[r.ex.length?`${pl(r.ex.length,'source')} excluded`:'',r.pref.length?(r.only?`only ${pl(r.pref.length,'preferred source')}`:`${r.pref.length} preferred`):'',...K(k).settings.filter(s=>r.on[s.id]).map(s=>s.choices?s.choices.find(x=>x.id===r.on[s.id])?.said:s.title.toLowerCase())].filter(Boolean).join(', ');
 
 /* ---------- small pieces ---------- */
+const choice=(s,now,where)=>`<div class="sub"><span class="mute">${esc(s.title)}</span><div class="seg">${s.choices.map(x=>`<button data-choice="${s.id}" data-v="${x.id}" data-in="${where}" aria-pressed="${(now||'')===x.id}">${esc(x.label)}</button>`).join('')}</div></div>`;
 const sq=(color,cls='')=>`<i class="sq ${cls}" style="background:var(--${color})"></i>`;
 const G=(a,id)=>a.groups.find(g=>g.id===id)||{label:'',color:'gray'};
 const QH=g=>({green:'hg',lime:'hy',pink:'hr'})[g.color]||'hb'; // a quote is only green once it was checked
@@ -433,7 +435,7 @@ const objectionsTab=()=>{const by={};OB.forEach(o=>(by[o.kind+o.outlet]??=[]).pu
     <form data-decide="${o.id}"><select class="fld" required aria-label="Decision"><option value="">Decision</option>${Object.entries(C.decisions).filter(x=>x[0]!=='waiting').map(([i,n])=>`<option value="${i}">${esc(n)}</option>`).join('')}</select><input class="fld" required maxlength="500" aria-label="Reason for the decision" placeholder="${verdictOf(o).decision==='waiting'?'Decide as the team: why?':'Change the decision: why?'}"><button class="btn">Save</button><button type="button" class="btn" data-obdel="${o.id}">Delete</button></form></div>`).join('')}</div>`}).join('')}`};
 const settingsHTML=()=>{const k=S.tab,tabs=[...Object.keys(C.kinds),'objections','kitchen'];
   const kindTab=()=>{const a=S.set[k],c=local(),here=kindNow()===k&&(c.ex.length||c.pref.length),col=(x,h,p)=>`<div><h3>${h}</h3><p class="hint">${p}</p><form data-form="${x}">${combo(`in-${x}`,`${h}: choose or type a website`)}<button class="btn pri">Add</button></form><ul>${rowsHTML(a,x,'always',k)||'<li class="mute">Nothing here yet</li>'}</ul></div>`;
-    return `<p class="ld">These apply to every ${k} question. We add them to the prompt for you.</p>${K(k).settings.map(s=>sw(a.on[s.id],`data-sw="${s.id}"`,s.title,s.text)).join('')}${sw(a.only,'data-sw="only"','Preferred sources only','Ignore everything that is not on your preferred list.')}
+    return `<p class="ld">These apply to every ${k} question. We add them to the prompt for you.</p>${K(k).settings.map(s=>s.choices?`<div class="pick">${choice(s,a.on[s.id],'always')}<p class="hint">${esc(s.text)}</p></div>`:sw(a.on[s.id],`data-sw="${s.id}"`,s.title,s.text)).join('')}${sw(a.only,'data-sw="only"','Preferred sources only','Ignore everything that is not on your preferred list.')}
     <div class="cols">${col('ex','Excluded sources','Never use these.')}${col('pref','Preferred sources','Use these first when they are relevant.')}</div>${here?`<div class="here"><h3>Only in this chat</h3><p class="hint">${esc(chat()?.title||'New chat')}</p><ul>${rowsHTML(c,'ex','chat',k)}${rowsHTML(c,'pref','chat',k)}</ul></div>`:''}`};
   const kitchenTab=()=>{const all=S.chats.flatMap(c=>c.turns.map((t,i)=>[c,t,i])).filter(x=>x[1].done&&x[1].steps.length).slice(0,10);
     return `<p class="ld">See how an answer is made. Every answer gets a list of steps, and you can click a step to look inside.</p>${sw(S.kitchen,'data-sw="kitchen"','Open the kitchen','Show the steps above every answer.')}<div class="here"><h3>Latest orders</h3><p class="hint">${all.length?'Click one to see its steps.':'Ask something first.'}</p><ul>${all.map(([c,t,i])=>`<li>${icon(t)}<div>${esc(t.q)}<small>${cap(t.kind)}, ${esc(model(t.model).name)}, ${pl(t.steps.length,'step')}</small></div><button data-order="${c.id}" data-i2="${i}">See steps</button></li>`).join('')}</ul></div>`};
@@ -460,7 +462,7 @@ let panelWas='';
 const drawPanel=()=>{const t=chat()?.turns[at],a=t?.answer,show=S.view==='chat'&&!!a?.sources.length,on=panel&&show;
   $('panel').hidden=!on;$('app').classList.toggle('pon',on);$('ptog').hidden=!show;if(!on)return;
   const stamp=S.cur+':'+at,again=panelWas===stamp;panelWas=stamp;
-  $('pbody').innerHTML=`<div class="verdict">${esc(a.verdict)}</div>${tower(a,again?'still':'drop')}${scoreHTML(a)}${barsHTML(a)}
+  $('pbody').innerHTML=`<div class="verdict">${esc(a.verdict)}</div>${tower(a,again?'still':'drop')}${scoreHTML(a)}${barsHTML(a)}${t.kind===kindNow()?K(t.kind).settings.filter(s=>s.choices).map(s=>`<div class="pick">${choice(s,eff().on[s.id],'chat')}<p class="hint">For this chat. ${esc(s.text)}</p></div>`).join(''):''}
   ${a.groups.map(g=>{const l=a.sources.map((s,j)=>[s,j]).filter(x=>x[0].group===g.id);return l.length?`<div class="grp">${sq(g.color)}${esc(g.label)}<span>${l.length}</span>${l.length>1?`<button data-all="${g.id}">Exclude all</button>`:''}</div>${l.map(([s,j])=>srcRow(t,s,j)).join('')}`:''}).join('')}`;
   const k=kindNow(),r=eff(),lt=lastT(),dirty=lt.done&&key(r)!==lt.base,sm=sum(r,k);
   $('pfoot').innerHTML=sm||dirty?`<b style="font-weight:600">${esc(cap(sm))||'Settings changed'}</b>${r.pref.length?`<label class="chk"><input type="checkbox" data-only="chat" ${r.only?'checked':''}>Use only preferred sources</label>`:''}${dirty?`<div class="two"><button class="btn" data-editq>Edit question</button><button class="btn pri" data-repeat>Repeat question</button></div>`:''}`:''};
@@ -494,11 +496,12 @@ const run=async(q,o={})=>{q=q.trim();if(!q||busy)return;
   const stop=new AbortController();busy={stop,timer:setInterval(()=>document.querySelectorAll('.secs').forEach(x=>x.textContent=secs(t)),1000)};draw(true);
   const show=()=>{if(S.cur===c.id&&S.view==='chat')draw(true)};
   try{
-    const res=await fetch('/api/ask',{method:'POST',signal:stop.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,model:t.model,kind:o.kind||(o.again?prev.kind:undefined),same_question:!o.kind&&!!o.again,last_kind:prev?.kind,options:opts,history:before.filter(x=>x.answer).slice(-2).map(x=>({question:x.q,answer:plain(x.answer)}))})});
+    const res=await fetch('/api/ask',{method:'POST',signal:stop.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,model:t.model,kind:o.kind||(o.again?prev.kind:undefined),same_question:!o.kind&&!!o.again,last_kind:prev?.kind,rerun_of:o.again?prev?.run:undefined,reasons:Object.fromEntries(Object.keys(C.kinds).flatMap(k=>eff(k).ex.filter(x=>x.why).map(x=>[x.d,x.why]))),options:opts,history:before.filter(x=>x.answer).slice(-2).map(x=>({question:x.q,answer:plain(x.answer)}))})});
     if(!res.ok)throw new Error('server');
     const read=res.body.getReader(),dec=new TextDecoder();let buf='';
     for(;;){const{value,done}=await read.read();buf+=dec.decode(value||new Uint8Array(),{stream:!done});const lines=buf.split('\n');buf=lines.pop();
       for(const l of lines){if(!l.trim())continue;const e=JSON.parse(l);
+        if(e.run)t.run=e.run;
         if(e.working)t.working=e.working;
         if(e.step){t.steps.push(e.step);t.working='Working on the next step'}
         if(e.kind){t.kind=e.kind;t.language=e.language}
@@ -554,7 +557,7 @@ const compareView=(a,b,L,rows)=>{const side=(x,h)=>`<div><h3>${esc(h)}</h3><p cl
   $('cmp').innerHTML=`<div class="top"><h2>${esc(L[0])} and ${esc(L[1][0].toLowerCase()+L[1].slice(1)==='after'?'after':L[1])}</h2><button class="ic" data-close aria-label="Close">${ic('x')}</button></div><div class="diff">${rows.map(([h,l])=>`<div><b>${esc(h)}:</b> ${l.map(s=>esc(s.name)).join(', ')||'none'}</div>`).join('')}</div><div class="vs">${side(a,L[0])}${side(b,L[1])}</div>`;$('cmp').showModal();$('cmp').scrollTop=0};
 const compareAnswers=(a,b,L,rules)=>{const in_=(x,s)=>x.sources.some(y=>y.id===s.id),onlyA=a.sources.filter(s=>!in_(b,s)),onlyB=b.sources.filter(s=>!in_(a,s)),both=a.sources.filter(s=>in_(b,s));
   compareView(a,b,L,rules?[['Removed by your rules',onlyA.filter(s=>rules.includes(s.id))],['Dropped by the model',onlyA.filter(s=>!rules.includes(s.id))],['New',onlyB]]:[['In both',both],[`Only in “${L[0]}”`,onlyA],[`Only in “${L[1]}”`,onlyB]])};
-const compare=(a,b,labels)=>{const out=(b.opts?.exclude||[]).flatMap(kin);const lang=a.answer.language!==b.answer.language;compareAnswers(a.answer,b.answer,lang?[C.languages[a.answer.language],C.languages[b.answer.language]]:labels||['Before','After'],lang||labels?null:out)};
+const compare=(a,b,labels)=>{const out=(b.opts?.exclude||[]).flatMap(kin);K(b.kind).settings.filter(s=>s.choices&&b.opts?.[s.id]).forEach(s=>out.push(...a.answer.sources.filter(x=>x.group!==b.opts[s.id]).map(x=>x.id)));const lang=a.answer.language!==b.answer.language;compareAnswers(a.answer,b.answer,lang?[C.languages[a.answer.language],C.languages[b.answer.language]]:labels||['Before','After'],lang||labels?null:out)};
 
 /* kitchen popup: every step in one scroll, the clicked one in the middle */
 let kitAt=0,kitLock=0;
@@ -598,6 +601,7 @@ document.addEventListener('click',e=>{
   else if(d.chat)go(d.chat);
   else if(d.sugg)run(SUGG[d.sugg]);
   else if(d.tab){S.tab=d.tab;draw()}
+  else if(d.choice){const x=d.in==='always'?S.set[S.tab]:local();x.on={...x.on,[d.choice]:d.v};draw()}
   else if(d.sw){const w=d.sw;if(w==='kitchen')S.kitchen=!S.kitchen;else if(w==='only')S.set[S.tab].only=!S.set[S.tab].only;else S.set[S.tab].on[w]=!S.set[S.tab].on[w];draw();$('view').querySelector(`[data-sw="${w}"]`)?.focus()}
   else if(d.keep){S.set[k].on[d.keep]=true;lastT().base=key(eff());draw()}
   else if(d.action)act(d.action);
@@ -607,7 +611,7 @@ document.addEventListener('click',e=>{
   else if(d.knav)kitGo(kitAt+ +d.knav,true);
   else if(d.type){const t=T[d.type],o=other(t.kind);popFor=b;$('pop').innerHTML=`<div><b>${cap(t.kind)} question</b>${t.steps[0]?.by==='You'?'You chose this type.':`Tagged by ${esc(t.steps[0]?.by||'a model')}.`}</div>${busy||+d.type!==T.length-1?'':`<button data-retype="${o}">Treat it as ${o}</button>`}`;place(b.getBoundingClientRect())}
   else if(d.retype){$('pop').hidden=true;run(lastT().q,{again:true,kind:d.retype})}
-  else if('edit' in d){if(S.cur&&(local().ex.length||local().pref.length)&&T.some(t=>t.answer)){at=T.findLastIndex(t=>t.answer);panel=true;draw()}else settings(k)}
+  else if('edit' in d){if(S.cur&&(local().ex.length||local().pref.length||Object.values(local().on||{}).some(Boolean))&&T.some(t=>t.answer)){at=T.findLastIndex(t=>t.answer);panel=true;draw()}else settings(k)}
   else if(d.open){at=+d.open;hot=null;panel=true;drawPanel();$('pscroll').scrollTop=0}
   else if('editq' in d)editq();
   else if('popsrc' in d){at=turnOf(popFor);const x=popFor.dataset;$('pop').hidden=true;focusSrc(+x.cite,+x.page)}

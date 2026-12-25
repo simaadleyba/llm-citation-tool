@@ -64,39 +64,39 @@ tf1info.fr,TF1 INFO,News,FR,right,FrIdéo,,,
 economist.com,The Economist,News,GB,left,AllSides,lean left,-1.4,-3.03
 theguardian.com,The Guardian,News,GB,left,AllSides,left,-3.5,-8.53
 valeursactuelles.com,Valeurs actuelles,News,FR,right,FrIdéo,,,
-breitbart.com,Breitbart,News,US,,,,,
-businessinsider.com,Business Insider,News,US,,,,,
+breitbart.com,Breitbart,News,US,right,AllSides,right,,13.56
+businessinsider.com,Business Insider,News,US,left,AllSides,lean left,,-3.86
 chinadigitaltimes.net,China Digital Times,News,US,,,,,
-dailycaller.com,Daily Caller,News,US,,,,,
-forbes.com,Forbes,News,US,,,,,
-foreignaffairs.com,Foreign Affairs,News,US,,,,,
-foreignpolicy.com,Foreign Policy,News,US,,,,,
-huffingtonpost.com,HuffPost,News,US,,,,,
-huffpost.com,HuffPost,News,US,,,,,
-latimes.com,Los Angeles Times,News,US,,,,,
-motherjones.com,Mother Jones,News,US,,,,,
-ms.now,MS NOW,News,US,,,,,
-msnbc.com,MS NOW,News,US,,,,,
-nationalreview.com,National Review,News,US,,,,,
-ntd.com,New Tang Dynasty Television,News,US,,,,,
-ntdtv.com,New Tang Dynasty Television,News,US,,,,,
-newsmax.com,Newsmax,News,US,,,,,
-newsweek.com,Newsweek,News,US,,,,,
-propublica.org,ProPublica,News,US,,,,,
+dailycaller.com,Daily Caller,News,US,right,AllSides,lean right,,12.76
+forbes.com,Forbes,News,US,center,AllSides,center,,-2.93
+foreignaffairs.com,Foreign Affairs,News,US,center,AllSides,center,,-7.11
+foreignpolicy.com,Foreign Policy,News,US,center,AllSides,center,,-4.05
+huffingtonpost.com,HuffPost,News,US,left,AllSides,left,,-10.82
+huffpost.com,HuffPost,News,US,left,AllSides,left,,-10.82
+latimes.com,Los Angeles Times,News,US,left,AllSides,lean left,,-6.45
+motherjones.com,Mother Jones,News,US,left,AllSides,left,,-15.05
+ms.now,MS NOW,News,US,left,AllSides,left,,-13.73
+msnbc.com,MS NOW,News,US,left,AllSides,left,,-13.73
+nationalreview.com,National Review,News,US,right,AllSides,lean right,,12.62
+ntd.com,New Tang Dynasty Television,News,US,right,AllSides,lean right,,
+ntdtv.com,New Tang Dynasty Television,News,US,right,AllSides,lean right,,
+newsmax.com,Newsmax,News,US,right,AllSides,lean right,,13.32
+newsweek.com,Newsweek,News,US,center,AllSides,center,,-1.77
+propublica.org,ProPublica,News,US,left,AllSides,lean left,,-6.81
 rfa.org,Radio Free Asia,State-controlled news,US,,,,,
-reason.com,Reason,News,US,,,,,
-slate.com,Slate,News,US,,,,,
-theatlantic.com,The Atlantic,News,US,,,,,
-dailywire.com,The Daily Wire,News,US,,,,,
-epochtimes.com,The Epoch Times,News,US,,,,,
-theepochtimes.com,The Epoch Times,News,US,,,,,
-thefp.com,The Free Press,News,US,,,,,
-thenation.com,The Nation,News,US,,,,,
-washingtontimes.com,The Washington Times,News,US,,,,,
+reason.com,Reason,News,US,center,AllSides,center,,4.31
+slate.com,Slate,News,US,left,AllSides,left,,-12.75
+theatlantic.com,The Atlantic,News,US,left,AllSides,left,,-9.35
+dailywire.com,The Daily Wire,News,US,right,AllSides,right,,13.24
+epochtimes.com,The Epoch Times,News,US,right,AllSides,lean right,,8.18
+theepochtimes.com,The Epoch Times,News,US,right,AllSides,lean right,,8.18
+thefp.com,The Free Press,News,US,right,AllSides,lean right,,7.06
+thenation.com,The Nation,News,US,left,AllSides,left,,-18.92
+washingtontimes.com,The Washington Times,News,US,right,AllSides,lean right,,11.60
 voachinese.com,Voice of America,State-controlled news,US,,,,,
 voanews.com,Voice of America,State-controlled news,US,,,,,
-vox.com,Vox,News,US,,,,,
-washingtonexaminer.com,Washington Examiner,News,US,,,,,
+vox.com,Vox,News,US,left,AllSides,left,,-10.04
+washingtonexaminer.com,Washington Examiner,News,US,right,AllSides,lean right,,11.28
 wikipedia.org,Wikipedia,Encyclopedia,US,,,,,
 21jingji.com,21st Century Business Herald,State-controlled news,CN,,,,,
 ebc.com.br,Agência Brasil / EBC,State-controlled news,BR,,,,,
@@ -194,9 +194,9 @@ taipeitimes.com,Taipei Times,News,TW,,,,,
 qq.com,Tencent News,News,CN,,,,,
 bjnews.com.cn,The Beijing News,State-controlled news,CN,,,,,
 thepaper.cn,The Paper,State-controlled news,CN,,,,,
-telegraph.co.uk,The Telegraph,News,GB,,,,,
-thetimes.co.uk,The Times,News,GB,,,,,
-thetimes.com,The Times,News,GB,,,,,
+telegraph.co.uk,The Telegraph,News,GB,center,AllSides,center,,
+thetimes.co.uk,The Times,News,GB,center,AllSides,center,,
+thetimes.com,The Times,News,GB,center,AllSides,center,,
 traverssmith.com,Travers Smith,Company,,,,,,
 tfff.earth,Tropical Forest Forever Facility,Organization,,,,,,
 parliament.uk,UK Parliament,Government,,,,,,
